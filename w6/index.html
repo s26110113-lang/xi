@@ -6,7 +6,7 @@
   <title>SNAP PICK｜復古拍立得二選一投票器</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: 復古打字機與圓潤手寫感字體 -->
+  <!-- Google Fonts: 復古打字機與圓潤黑體 -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -32,7 +32,7 @@
           boxShadow: {
             'retro': '4px 4px 0px #4A2E1B',
             'retro-sm': '2px 2px 0px #4A2E1B',
-            'polaroid': '0 8px 20px -4px rgba(74, 46, 27, 0.18)',
+            'polaroid': '0 10px 22px -5px rgba(74, 46, 27, 0.2)',
           }
         }
       }
@@ -40,18 +40,18 @@
   </script>
 
   <style>
-    /* 點點 INS 復古背景 */
+    /* 復古奶油點點 INS 背景 */
     body {
       background-color: #FAF5EE;
-      background-image: radial-gradient(#D5C3B0 1.35px, transparent 1.35px);
+      background-image: radial-gradient(#D5C3B0 1.4px, transparent 1.4px);
       background-size: 20px 20px;
       color: #4A2E1B;
       font-family: 'Noto Sans TC', sans-serif;
     }
 
-    /* 復古紙膠帶裝飾 */
+    /* 復古斜紋紙膠帶 */
     .washi-tape {
-      background-color: rgba(216, 179, 140, 0.65);
+      background-color: rgba(214, 174, 134, 0.72);
       background-image: repeating-linear-gradient(
         45deg,
         transparent,
@@ -59,10 +59,10 @@
         rgba(255, 255, 255, 0.35) 6px,
         rgba(255, 255, 255, 0.35) 12px
       );
-      box-shadow: 0 1px 3px rgba(74, 46, 27, 0.15);
+      box-shadow: 0 1px 3px rgba(74, 46, 27, 0.16);
     }
 
-    /* 復古按鈕按壓效果 */
+    /* 復古實體按鈕按壓感 */
     .btn-retro {
       transition: all 0.15s ease;
     }
@@ -71,28 +71,26 @@
       box-shadow: 1px 1px 0px #4A2E1B;
     }
 
-    /* 自訂捲軸 */
-    ::-webkit-scrollbar {
-      width: 6px;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #B87D56;
-      border-radius: 999px;
+    /* 拖曳上傳高亮效果 */
+    .drag-over {
+      border-color: #4A2E1B !important;
+      background-color: #EFE5D8 !important;
+      transform: scale(1.02);
     }
   </style>
 </head>
 <body class="min-h-screen flex flex-col items-center py-6 px-4 selection:bg-caramel selection:text-white">
 
-  <!-- 隱藏的 Canvas 用於圖片 1:1 裁切與 800px 壓縮 -->
+  <!-- 隱藏的 Canvas 用於自動裁切 1:1 與縮放至 800px -->
   <canvas id="imageCanvas" width="800" height="800" class="hidden"></canvas>
 
   <!-- 主容器 -->
   <div class="w-full max-w-md relative">
     
-    <!-- 頂部品牌列 + 隱藏管理員開票彩蛋 -->
-    <header class="flex items-center justify-between mb-5 px-1">
-      <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchToCreateMode()">
-        <div class="w-10 h-10 rounded-full bg-roast text-cream flex items-center justify-center border-2 border-espresso shadow-retro-sm font-mono font-bold text-lg">
+    <!-- 頂部品牌列 + 右上角隱藏管理員彩蛋 -->
+    <header class="flex items-center justify-between mb-4 px-1">
+      <div class="flex items-center gap-2.5 cursor-pointer group" onclick="switchToCreateMode()">
+        <div class="w-10 h-10 rounded-full bg-roast text-cream flex items-center justify-center border-2 border-espresso shadow-retro-sm font-mono font-bold text-lg group-hover:rotate-12 transition">
           ✦
         </div>
         <div>
@@ -103,16 +101,16 @@
 
       <!-- 右上角隱藏彩蛋：房主提前開票按鈕 -->
       <button id="secretAdminBtn" onclick="handleSecretReveal()" title="房主彩蛋"
-        class="group relative w-9 h-9 rounded-full border-2 border-dashed border-caramel/70 bg-paper/80 flex items-center justify-center text-caramel hover:bg-latte transition">
+        class="w-9 h-9 rounded-full border-2 border-dashed border-caramel/80 bg-paper/90 flex items-center justify-center text-caramel hover:bg-latte hover:text-espresso transition">
         <span class="text-sm font-mono">✺</span>
       </button>
     </header>
 
     <!-- CodePen 專用快速測試導覽列 (方便在 iframe 環境直接切換建立/查詢投票) -->
-    <div class="mb-5 bg-latte/90 border-2 border-espresso rounded-xl p-2.5 shadow-retro-sm text-xs">
+    <div class="mb-5 bg-latte/95 border-2 border-espresso rounded-xl p-2.5 shadow-retro-sm text-xs">
       <div class="flex items-center justify-between gap-2">
         <span class="font-mono font-bold text-roast shrink-0">TEST BAR:</span>
-        <input id="quickPollInput" type="text" placeholder="貼上 Poll ID (如 P173...)" 
+        <input id="quickPollInput" type="text" placeholder="貼上 Poll ID (如 P1234567)" 
           class="w-full bg-paper border border-caramel rounded-lg px-2.5 py-1 font-mono text-espresso focus:outline-none focus:border-espresso" />
         <button onclick="loadPollByInput()" 
           class="shrink-0 bg-roast text-cream px-3 py-1 rounded-lg font-bold border border-espresso hover:bg-espresso transition">
@@ -132,9 +130,9 @@
 
       <div class="text-center mb-5 mt-1">
         <span class="inline-block bg-latte border border-espresso text-espresso text-[11px] font-mono px-3 py-0.5 rounded-full mb-1.5">
-          NEW INSTANT POLL
+          INSTANT PHOTO POLL
         </span>
-        <h2 class="text-lg font-bold text-espresso">拍下兩個選擇，交給朋友決定！</h2>
+        <h2 class="text-lg font-bold text-espresso">拍照或上傳兩張圖，讓朋友幫你選！</h2>
       </div>
 
       <!-- 1. 投票題目 -->
@@ -144,45 +142,56 @@
           class="w-full bg-cream border-2 border-espresso rounded-xl px-3.5 py-2.5 text-sm font-medium text-espresso placeholder:text-caramel/60 focus:outline-none focus:bg-white transition" />
       </div>
 
-      <!-- 2. 拍立得雙格拍照區 -->
+      <!-- 2. 拍立得雙格拍照/上傳區 -->
       <div class="mb-4">
-        <label class="block text-xs font-bold text-roast mb-2 tracking-wider">02. 點擊相框拍照或選圖 (自動裁切 1:1)</label>
+        <label class="block text-xs font-bold text-roast mb-2 tracking-wider">02. 拍照或上傳照片 (自動裁切 1:1 正方形)</label>
         
         <div class="grid grid-cols-2 gap-3.5">
           <!-- 選項 A 拍立得 -->
-          <div class="bg-white border-2 border-espresso p-2 pb-3 rounded-xl shadow-polaroid -rotate-1 hover:rotate-0 transition">
+          <div id="dropZoneA"
+               ondragover="handleDragOver(event, 'A')"
+               ondragleave="handleDragLeave(event, 'A')"
+               ondrop="handleDrop(event, 'A')"
+               class="bg-white border-2 border-espresso p-2 pb-3 rounded-xl shadow-polaroid -rotate-1 hover:rotate-0 transition">
             <div class="relative aspect-square w-full bg-latte/70 border border-dashed border-caramel rounded-lg overflow-hidden flex flex-col items-center justify-center cursor-pointer group"
                  onclick="document.getElementById('fileInputA').click()">
               <img id="previewA" class="hidden w-full h-full object-cover" alt="選項 A" />
               <div id="placeholderA" class="text-center p-2">
-                <div class="w-9 h-9 mx-auto mb-1 rounded-full bg-paper border border-espresso flex items-center justify-center text-roast group-hover:scale-110 transition">
+                <div class="w-9 h-9 mx-auto mb-1.5 rounded-full bg-paper border border-espresso flex items-center justify-center text-roast group-hover:scale-110 transition">
                   📷
                 </div>
-                <p class="text-xs font-bold text-espresso">拍攝選項 A</p>
-                <p class="text-[10px] text-caramel mt-0.5">點擊開啟相機</p>
+                <p class="text-xs font-bold text-espresso">拍照 / 上傳 A</p>
+                <p class="text-[10px] text-caramel mt-0.5">點擊或拖曳圖片</p>
               </div>
               <span class="absolute top-1.5 left-1.5 bg-espresso text-cream font-mono text-xs font-bold px-2 py-0.5 rounded">A</span>
+              <span id="reuploadBadgeA" class="hidden absolute bottom-1.5 right-1.5 bg-paper/90 border border-espresso text-espresso text-[10px] font-bold px-2 py-0.5 rounded shadow-sm">更換</span>
             </div>
             <p class="font-mono text-[11px] text-center text-roast mt-2 tracking-widest">OPTION A</p>
-            <input id="fileInputA" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleImageSelect(event, 'A')" />
+            <!-- 不鎖死 capture，讓手機可自由選擇「拍照」或「從相簿上傳」 -->
+            <input id="fileInputA" type="file" accept="image/*" class="hidden" onchange="handleImageSelect(event, 'A')" />
           </div>
 
           <!-- 選項 B 拍立得 -->
-          <div class="bg-white border-2 border-espresso p-2 pb-3 rounded-xl shadow-polaroid rotate-1 hover:rotate-0 transition">
+          <div id="dropZoneB"
+               ondragover="handleDragOver(event, 'B')"
+               ondragleave="handleDragLeave(event, 'B')"
+               ondrop="handleDrop(event, 'B')"
+               class="bg-white border-2 border-espresso p-2 pb-3 rounded-xl shadow-polaroid rotate-1 hover:rotate-0 transition">
             <div class="relative aspect-square w-full bg-latte/70 border border-dashed border-caramel rounded-lg overflow-hidden flex flex-col items-center justify-center cursor-pointer group"
                  onclick="document.getElementById('fileInputB').click()">
               <img id="previewB" class="hidden w-full h-full object-cover" alt="選項 B" />
               <div id="placeholderB" class="text-center p-2">
-                <div class="w-9 h-9 mx-auto mb-1 rounded-full bg-paper border border-espresso flex items-center justify-center text-roast group-hover:scale-110 transition">
-                  📷
+                <div class="w-9 h-9 mx-auto mb-1.5 rounded-full bg-paper border border-espresso flex items-center justify-center text-roast group-hover:scale-110 transition">
+                  🖼️
                 </div>
-                <p class="text-xs font-bold text-espresso">拍攝選項 B</p>
-                <p class="text-[10px] text-caramel mt-0.5">點擊開啟相機</p>
+                <p class="text-xs font-bold text-espresso">拍照 / 上傳 B</p>
+                <p class="text-[10px] text-caramel mt-0.5">點擊或拖曳圖片</p>
               </div>
               <span class="absolute top-1.5 left-1.5 bg-terracotta text-cream font-mono text-xs font-bold px-2 py-0.5 rounded">B</span>
+              <span id="reuploadBadgeB" class="hidden absolute bottom-1.5 right-1.5 bg-paper/90 border border-espresso text-espresso text-[10px] font-bold px-2 py-0.5 rounded shadow-sm">更換</span>
             </div>
             <p class="font-mono text-[11px] text-center text-roast mt-2 tracking-widest">OPTION B</p>
-            <input id="fileInputB" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleImageSelect(event, 'B')" />
+            <input id="fileInputB" type="file" accept="image/*" class="hidden" onchange="handleImageSelect(event, 'B')" />
           </div>
         </div>
       </div>
@@ -192,7 +201,8 @@
         <div class="flex items-center justify-between mb-1.5">
           <label class="text-xs font-bold text-roast tracking-wider">03. 設定自動開票時間 (可選)</label>
           <div class="flex gap-1">
-            <button type="button" onclick="setQuickDeadline(10)" class="text-[10px] bg-latte hover:bg-caramel hover:text-white text-espresso px-2 py-0.5 rounded border border-espresso/40 transition">+10分</button>
+            <button type="button" onclick="setQuickDeadline(5)" class="text-[10px] bg-latte hover:bg-caramel hover:text-white text-espresso px-2 py-0.5 rounded border border-espresso/40 transition">+5分</button>
+            <button type="button" onclick="setQuickDeadline(30)" class="text-[10px] bg-latte hover:bg-caramel hover:text-white text-espresso px-2 py-0.5 rounded border border-espresso/40 transition">+30分</button>
             <button type="button" onclick="setQuickDeadline(60)" class="text-[10px] bg-latte hover:bg-caramel hover:text-white text-espresso px-2 py-0.5 rounded border border-espresso/40 transition">+1小時</button>
           </div>
         </div>
@@ -210,11 +220,11 @@
 
     <!-- ==================== 畫面二：建立成功與分享卡片 ==================== -->
     <section id="shareModal" class="hidden mt-5 bg-latte border-2 border-espresso rounded-2xl p-5 shadow-retro relative">
-      <div class="flex items-center gap-2 text-espresso font-bold text-sm mb-2">
-        <span>✨ 投票已建立完成！</span>
-        <span id="createdPollIdBadge" class="font-mono text-xs bg-paper px-2 py-0.5 rounded border border-espresso"></span>
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-espresso font-bold text-sm">✨ 投票已建立完成！</span>
+        <span id="createdPollIdBadge" class="font-mono text-xs bg-paper px-2.5 py-0.5 rounded-full border border-espresso font-bold"></span>
       </div>
-      <p class="text-xs text-roast mb-3">複製下方專屬網址傳到 LINE 群組，或直接點擊進入投票畫面：</p>
+      <p class="text-xs text-roast mb-3">複製下方專屬網址傳到群組，或直接進入投票畫面：</p>
       
       <div class="flex gap-2 mb-3">
         <input id="shareUrlInput" type="text" readonly
@@ -260,7 +270,7 @@
             <img id="displayImgA" src="" alt="選項 A" class="w-full h-full object-cover" />
             <span class="absolute top-2 left-2 bg-espresso text-cream font-mono text-xs font-bold px-2 py-0.5 rounded shadow">A</span>
             <!-- 獲勝皇冠 -->
-            <div id="crownA" class="hidden absolute top-1.5 right-1.5 bg-amber-300 border border-espresso text-espresso text-xs font-bold px-2 py-0.5 rounded-full shadow">
+            <div id="crownA" class="hidden absolute top-1.5 right-1.5 bg-amber-300 border border-espresso text-espresso text-[11px] font-bold px-2 py-0.5 rounded-full shadow">
               👑 WINNER
             </div>
           </div>
@@ -278,7 +288,7 @@
             <img id="displayImgB" src="" alt="選項 B" class="w-full h-full object-cover" />
             <span class="absolute top-2 left-2 bg-terracotta text-cream font-mono text-xs font-bold px-2 py-0.5 rounded shadow">B</span>
             <!-- 獲勝皇冠 -->
-            <div id="crownB" class="hidden absolute top-1.5 right-1.5 bg-amber-300 border border-espresso text-espresso text-xs font-bold px-2 py-0.5 rounded-full shadow">
+            <div id="crownB" class="hidden absolute top-1.5 right-1.5 bg-amber-300 border border-espresso text-espresso text-[11px] font-bold px-2 py-0.5 rounded-full shadow">
               👑 WINNER
             </div>
           </div>
@@ -367,7 +377,6 @@
     let currentPollId = '';
     let currentPollData = null;
     let countdownTimer = null;
-    let secretClickCount = 0;
 
     // ================= 初始化：檢查網址是否帶有 ?poll= =================
     window.addEventListener('DOMContentLoaded', () => {
@@ -393,11 +402,34 @@
       overlay.classList.toggle('hidden', !show);
     }
 
-    // ================= 圖片處理：Canvas 1:1 裁切 + 800px 壓縮 =================
+    // ================= 圖片處理：支援點擊拍照/選圖 + 拖曳上傳 + 1:1 裁切壓縮 =================
     function handleImageSelect(event, option) {
       const file = event.target.files[0];
-      if (!file) return;
+      if (file) processImageFile(file, option);
+    }
 
+    function handleDragOver(event, option) {
+      event.preventDefault();
+      document.getElementById(`dropZone${option}`).classList.add('drag-over');
+    }
+
+    function handleDragLeave(event, option) {
+      event.preventDefault();
+      document.getElementById(`dropZone${option}`).classList.remove('drag-over');
+    }
+
+    function handleDrop(event, option) {
+      event.preventDefault();
+      document.getElementById(`dropZone${option}`).classList.remove('drag-over');
+      const file = event.dataTransfer.files[0];
+      if (file && file.type.startsWith('image/')) {
+        processImageFile(file, option);
+      } else {
+        showToast('請拖曳圖片檔案喔！');
+      }
+    }
+
+    function processImageFile(file, option) {
       const reader = new FileReader();
       reader.onload = function(e) {
         const img = new Image();
@@ -425,12 +457,14 @@
             preview.src = compressedBase64;
             preview.classList.remove('hidden');
             document.getElementById('placeholderA').classList.add('hidden');
+            document.getElementById('reuploadBadgeA').classList.remove('hidden');
           } else {
             base64ImgB = compressedBase64;
             const preview = document.getElementById('previewB');
             preview.src = compressedBase64;
             preview.classList.remove('hidden');
             document.getElementById('placeholderB').classList.add('hidden');
+            document.getElementById('reuploadBadgeB').classList.remove('hidden');
           }
           showToast(`選項 ${option} 已自動裁切為 1:1 拍立得！`);
         };
@@ -439,10 +473,9 @@
       reader.readAsDataURL(file);
     }
 
-    // 快速設定截止時間 (+10分 / +1小時)
+    // 快速設定截止時間 (+5分 / +30分 / +1小時)
     function setQuickDeadline(minutesToAdd) {
       const now = new Date(Date.now() + minutesToAdd * 60000);
-      // 轉換為 datetime-local 所需格式 YYYY-MM-DDTHH:mm
       const offset = now.getTimezoneOffset() * 60000;
       const localISOTime = new Date(now - offset).toISOString().slice(0, 16);
       document.getElementById('pollDeadline').value = localISOTime;
@@ -455,11 +488,10 @@
       const deadlineVal = document.getElementById('pollDeadline').value;
 
       if (!title) return showToast('請先輸入投票題目！');
-      if (!base64ImgA || !base64ImgB) return showToast('請拍好 A 與 B 兩張照片喔！');
+      if (!base64ImgA || !base64ImgB) return showToast('請準備好 A 與 B 兩張照片喔！');
 
       // 產生唯一專案編號 P + 時間戳記
       const pollId = 'P' + Date.now().toString().slice(-7);
-      // 若有設定時間，轉為 ISO 字串確保跨裝置時區一致
       const deadlineISO = deadlineVal ? new Date(deadlineVal).toISOString() : '';
 
       setLoading(true, '正在將拍立得底片存入 Google Drive...');
@@ -467,7 +499,7 @@
       try {
         const response = await fetch(GAS_API_URL, {
           method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // 避免 CORS Preflight 問題
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
             action: 'create',
             pollId: pollId,
@@ -483,7 +515,6 @@
 
         if (result.success) {
           currentPollId = pollId;
-          // 組合分享網址
           const baseUrl = window.location.href.split('?')[0];
           const shareUrl = `${baseUrl}?poll=${pollId}`;
 
@@ -492,7 +523,6 @@
           document.getElementById('quickPollInput').value = pollId;
           document.getElementById('shareModal').classList.remove('hidden');
 
-          // 嘗試更新網址列 (在一般網頁或 GitHub Pages 有效；CodePen iframe 會略過)
           try {
             window.history.pushState({}, '', `?poll=${pollId}`);
           } catch (e) {}
@@ -583,7 +613,6 @@
       document.getElementById('displayImgA').src = data.imgA;
       document.getElementById('displayImgB').src = data.imgB;
 
-      // 檢查本機是否已投過此專案 (防止重複刷票)
       const votedChoice = localStorage.getItem(`voted_${data.id}`);
 
       if (countdownTimer) clearInterval(countdownTimer);
@@ -620,7 +649,6 @@
             countdownText.textContent = '投票進行中 (不限時)';
           }
 
-          // 更新按鈕外觀
           updateCardVoteState(votedChoice, false);
         }
       };
@@ -662,13 +690,11 @@
     async function castVote(choice) {
       if (!currentPollData) return;
 
-      // 檢查是否已結束
       const isExpired = currentPollData.deadline && (new Date() >= new Date(currentPollData.deadline));
       if (currentPollData.status === 'revealed' || isExpired) {
         return showToast('投票已經結束囉！');
       }
 
-      // 檢查是否重複投票
       if (localStorage.getItem(`voted_${currentPollId}`)) {
         return showToast('你已經投過票囉，每人限投一票！');
       }
@@ -691,7 +717,7 @@
         if (result.success) {
           localStorage.setItem(`voted_${currentPollId}`, choice);
           showToast(`🎉 成功投給選項 ${choice}！`);
-          fetchPollData(currentPollId); // 重新抓最新狀態
+          fetchPollData(currentPollId);
         } else {
           showToast(result.error || '投票失敗，可能已截止');
           fetchPollData(currentPollId);
@@ -723,7 +749,6 @@
         document.getElementById('barB').style.width = `${pctB}%`;
       }, 100);
 
-      // 顯示獲勝者皇冠
       document.getElementById('crownA').classList.toggle('hidden', !(votesA > votesB && total > 0));
       document.getElementById('crownB').classList.toggle('hidden', !(votesB > votesA && total > 0));
     }
