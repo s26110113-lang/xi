@@ -216,8 +216,8 @@
       z-index: 20;
     }
 
-    /* 隐藏原生檔案上傳 input */
-    #cameraInput {
+    /* 隱藏原生檔案上傳 input */
+    .hidden-file-input {
       display: none;
     }
   </style>
@@ -345,10 +345,51 @@
         <span>在此地自拍打卡</span>
       </button>
 
-      <!-- 前鏡頭自拍 Input -->
-      <input type="file" id="cameraInput" accept="image/*" capture="user" />
+      <!-- 前鏡頭即時自拍 Input -->
+      <input type="file" id="cameraInput" class="hidden-file-input" accept="image/*" capture="user" />
+      <!-- 手機/電腦相簿挑選 Input（不帶 capture 屬性，支援開啟相簿） -->
+      <input type="file" id="albumInput" class="hidden-file-input" accept="image/*" />
     </div>
   </footer>
+
+  <!-- 3.5 選擇照片來源彈窗（拍照 / 相簿） -->
+  <div id="sourceModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-coffee-900/65 backdrop-blur-xs p-4">
+    <div class="w-full max-w-sm bg-cream-50 film-grain border-2 border-coffee-700 rounded-md p-5 shadow-polaroid">
+      <div class="text-center mb-4">
+        <span class="text-xs font-mono text-coffee-500 tracking-widest">CHOOSE PHOTO SOURCE</span>
+        <h2 class="text-lg font-bold text-coffee-800 mt-0.5">選擇底片來源</h2>
+        <p class="text-xs text-coffee-600 mt-1">即時開啟前鏡頭自拍，或從相簿挑選美照</p>
+      </div>
+
+      <div class="space-y-2.5">
+        <button
+          id="chooseCameraBtn"
+          type="button"
+          class="w-full py-3 px-4 bg-coffee-600 hover:bg-coffee-700 active:translate-y-0.5 text-cream-50 font-bold text-sm rounded border-2 border-coffee-800 shadow-vintage transition cursor-pointer flex items-center justify-center gap-2"
+        >
+          <span>🤳</span>
+          <span>立即自拍（開啟前鏡頭）</span>
+        </button>
+
+        <button
+          id="chooseAlbumBtn"
+          type="button"
+          class="w-full py-3 px-4 bg-cream-100 hover:bg-cream-200 active:translate-y-0.5 text-coffee-800 font-bold text-sm rounded border-2 border-coffee-600 shadow-vintage transition cursor-pointer flex items-center justify-center gap-2"
+        >
+          <span>🖼️</span>
+          <span>從相簿挑選照片</span>
+        </button>
+
+        <button
+          id="closeSourceModalBtn"
+          type="button"
+          class="w-full py-2 px-4 text-coffee-600 hover:text-coffee-800 font-bold text-xs rounded transition cursor-pointer mt-1"
+        >
+          取消
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- 4. 拍照預覽與心情留言確認視窗 (拍立得相紙風格) -->
   <div id="previewModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-coffee-900/70 backdrop-blur-sm p-4">
@@ -359,7 +400,7 @@
       </div>
 
       <!-- 拍立得相片框 -->
-      <div class="bg-coffee-900 p-1.5 rounded-xs border border-cream-300 shadow-inner mb-3">
+      <div class="bg-coffee-900 p-1.5 rounded-xs border border-cream-300 shadow-inner mb-3 relative">
         <img id="previewImage" src="" alt="自拍預覽" class="w-full h-64 object-cover rounded-xs" />
       </div>
 
@@ -381,7 +422,7 @@
           type="button"
           class="flex-1 py-2.5 px-3 bg-cream-200 hover:bg-cream-300 text-coffee-800 font-bold text-sm rounded border border-coffee-600 transition cursor-pointer"
         >
-          重拍 / 取消
+          重選 / 取消
         </button>
         <button
           id="publishBtn"
@@ -436,6 +477,12 @@
     const relocateBtn = document.getElementById("relocateBtn");
     const selfieBtn = document.getElementById("selfieBtn");
     const cameraInput = document.getElementById("cameraInput");
+    const albumInput = document.getElementById("albumInput");
+
+    const sourceModal = document.getElementById("sourceModal");
+    const chooseCameraBtn = document.getElementById("chooseCameraBtn");
+    const chooseAlbumBtn = document.getElementById("chooseAlbumBtn");
+    const closeSourceModalBtn = document.getElementById("closeSourceModalBtn");
 
     const previewModal = document.getElementById("previewModal");
     const previewImage = document.getElementById("previewImage");
@@ -471,7 +518,7 @@
       return R * c;
     }
 
-    // 轉換 Google Drive 連結以確保 <img> 穩定載入（相容後端回傳之 thumbnail 網址）
+    // 轉換 Google Drive 連結以確保 <img> 穩定載入
     function normalizePhotoUrl(url) {
       if (!url) return "";
       return String(url).trim();
@@ -535,7 +582,6 @@
         await navigator.clipboard.writeText(shareUrl);
         showToast("✅ 已複製房間邀請連結，快傳給好友吧！");
       } catch (err) {
-        // Fallback 複製方式
         const tempInput = document.createElement("input");
         tempInput.value = shareUrl;
         document.body.appendChild(tempInput);
@@ -641,16 +687,45 @@
     });
 
     // =========================================================================
-    // 3. 喚起前鏡頭自拍與 Canvas 壓縮 (最大邊 800px, JPEG 0.75)
+    // 3. 拍照 / 相簿選擇與 Canvas 壓縮 (最大邊 800px, JPEG 0.75)
     // =========================================================================
+    // 點擊主打卡按鈕開啟「拍照 / 相簿」選擇視窗
     selfieBtn.addEventListener("click", () => {
+      sourceModal.classList.remove("hidden");
+    });
+
+    // 點擊遮罩背景關閉來源選擇視窗
+    sourceModal.addEventListener("click", (e) => {
+      if (e.target === sourceModal) {
+        sourceModal.classList.add("hidden");
+      }
+    });
+
+    closeSourceModalBtn.addEventListener("click", () => {
+      sourceModal.classList.add("hidden");
+    });
+
+    // 選項 A：開啟前鏡頭即時自拍
+    chooseCameraBtn.addEventListener("click", () => {
+      sourceModal.classList.add("hidden");
       cameraInput.value = "";
       cameraInput.click();
     });
 
-    cameraInput.addEventListener("change", (e) => {
-      const file = e.target.files && e.target.files[0];
+    // 選項 B：從相簿挑選照片
+    chooseAlbumBtn.addEventListener("click", () => {
+      sourceModal.classList.add("hidden");
+      albumInput.value = "";
+      albumInput.click();
+    });
+
+    // 共用圖片讀取與 Canvas 壓縮處理函式
+    function handleSelectedImageFile(file) {
       if (!file) return;
+      if (!file.type.startsWith("image/")) {
+        showToast("⚠️ 請選擇有效的圖片檔案");
+        return;
+      }
 
       const reader = new FileReader();
       reader.onload = (event) => {
@@ -688,11 +763,23 @@
         img.src = event.target.result;
       };
       reader.readAsDataURL(file);
+    }
+
+    cameraInput.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      handleSelectedImageFile(file);
+    });
+
+    albumInput.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      handleSelectedImageFile(file);
     });
 
     cancelPreviewBtn.addEventListener("click", () => {
       previewModal.classList.add("hidden");
       selfieBase64 = "";
+      // 貼心體驗：按「重選 / 取消」時可再次選擇拍照或相簿
+      sourceModal.classList.remove("hidden");
     });
 
     // =========================================================================
@@ -747,7 +834,6 @@
     function startAutoSync() {
       if (syncTimer) clearInterval(syncTimer);
       syncTimer = setInterval(() => {
-        // 若使用者正在看某個氣泡視窗，暫緩重繪圖層以免打斷觀看，等關閉或資料有變再更新
         fetchRoomPins();
       }, 5000);
     }
@@ -826,7 +912,7 @@
         const badgeHtml = count > 1 ? `<span class="pin-badge">${count}</span>` : "";
         const iconHtml = `
           <div class="pin-wrapper">
-            <img src="${avatarUrl}" alt="${latestPin.userName}" class="pin-avatar" referrerpolicy="no-referrer" />
+            <img src="${avatarUrl}" alt="${escapeHtml(latestPin.userName)}" class="pin-avatar" referrerpolicy="no-referrer" />
             ${badgeHtml}
           </div>
         `;
@@ -871,135 +957,137 @@
 
       let currentIndex = 0;
 
-      // 建立主容器 DOM 節點
-      const container = document.createElement("div");
-      container.className = "p-3 bg-cream-50 font-serif text-coffee-900 select-none";
+      // 依指定索引建立拍立得 Popup DOM 節點並透過 popup.setContent() 更新
+      function buildSlideElement(index) {
+        const currentItem = items[index];
 
-      // 阻擋點擊穿透至地圖
-      L.DomEvent.disableClickPropagation(container);
-      L.DomEvent.disableScrollPropagation(container);
+        const container = document.createElement("div");
+        container.className = "p-3 bg-cream-50 font-serif text-coffee-900 select-none";
 
-      // 頂部資訊列（頁碼指示器）
-      const headerRow = document.createElement("div");
-      headerRow.className = "flex items-center justify-between mb-1.5 pr-5";
+        // 阻擋點擊與滾動穿透至地圖
+        L.DomEvent.disableClickPropagation(container);
+        L.DomEvent.disableScrollPropagation(container);
 
-      const badgeLabel = document.createElement("span");
-      badgeLabel.className = "text-[11px] font-mono font-bold text-coffee-600 tracking-wider";
-      badgeLabel.textContent = "SNAP DIARY";
+        // 頂部資訊列（頁碼指示器）
+        const headerRow = document.createElement("div");
+        headerRow.className = "flex items-center justify-between mb-1.5 pr-5";
 
-      const counterBadge = document.createElement("span");
-      counterBadge.className = "text-[11px] font-mono bg-cream-200 text-coffee-800 px-2 py-0.5 rounded-full font-bold";
+        const badgeLabel = document.createElement("span");
+        badgeLabel.className = "text-[11px] font-mono font-bold text-coffee-600 tracking-wider";
+        badgeLabel.textContent = "SNAP DIARY";
+        headerRow.appendChild(badgeLabel);
 
-      headerRow.appendChild(badgeLabel);
-      if (items.length > 1) {
-        headerRow.appendChild(counterBadge);
-      }
-
-      // 相片外框
-      const photoFrame = document.createElement("div");
-      photoFrame.className = "w-full h-52 bg-cream-200 border border-cream-300 rounded-xs overflow-hidden mb-2.5 relative shadow-inner";
-
-      const photoImg = document.createElement("img");
-      photoImg.className = "w-full h-full object-cover transition-opacity duration-300";
-      photoImg.setAttribute("referrerpolicy", "no-referrer");
-      photoFrame.appendChild(photoImg);
-
-      // 暱稱與時間列
-      const metaRow = document.createElement("div");
-      metaRow.className = "flex items-center justify-between gap-2 mb-1";
-
-      const nameEl = document.createElement("span");
-      nameEl.className = "font-bold text-sm text-coffee-800 truncate";
-
-      const timeEl = document.createElement("span");
-      timeEl.className = "text-[11px] font-mono text-coffee-500 whitespace-nowrap";
-
-      metaRow.appendChild(nameEl);
-      metaRow.appendChild(timeEl);
-
-      // 心情留言
-      const captionEl = document.createElement("p");
-      captionEl.className = "text-xs text-coffee-700 leading-relaxed bg-cream-100 px-2.5 py-1.5 rounded border border-cream-200 break-words";
-
-      container.appendChild(headerRow);
-      container.appendChild(photoFrame);
-      container.appendChild(metaRow);
-      container.appendChild(captionEl);
-
-      // 若有多張照片，加入「◀ 上一張 / 下一張 ▶」手動切換按鈕
-      if (items.length > 1) {
-        const navRow = document.createElement("div");
-        navRow.className = "flex items-center justify-between gap-2 mt-2.5 pt-2 border-t border-cream-200";
-
-        const prevBtn = document.createElement("button");
-        prevBtn.type = "button";
-        prevBtn.className = "flex-1 py-1 px-2 bg-cream-200 hover:bg-cream-300 text-coffee-800 text-xs font-bold rounded border border-coffee-500/40 cursor-pointer transition";
-        prevBtn.textContent = "◀ 上一張";
-
-        const nextBtn = document.createElement("button");
-        nextBtn.type = "button";
-        nextBtn.className = "flex-1 py-1 px-2 bg-coffee-600 hover:bg-coffee-700 text-cream-50 text-xs font-bold rounded border border-coffee-800 cursor-pointer transition";
-        nextBtn.textContent = "下一張 ▶";
-
-        L.DomEvent.on(prevBtn, "click", (e) => {
-          L.DomEvent.stopPropagation(e);
-          currentIndex = (currentIndex - 1 + items.length) % items.length;
-          updateSlide();
-          resetAutoSlide();
-        });
-
-        L.DomEvent.on(nextBtn, "click", (e) => {
-          L.DomEvent.stopPropagation(e);
-          currentIndex = (currentIndex + 1) % items.length;
-          updateSlide();
-          resetAutoSlide();
-        });
-
-        navRow.appendChild(prevBtn);
-        navRow.appendChild(nextBtn);
-        container.appendChild(navRow);
-      }
-
-      // 更新當前張數內容並呼叫 popup.setContent(container)
-      function updateSlide() {
-        const item = items[currentIndex];
-        photoImg.src = normalizePhotoUrl(item.photoUrl);
-        photoImg.alt = item.userName || "自拍照";
-        nameEl.textContent = `👤 ${item.userName || "匿名好友"}`;
-        timeEl.textContent = item.timestamp || "";
-        captionEl.textContent = item.caption || "在這裡打卡！";
         if (items.length > 1) {
-          counterBadge.textContent = `${currentIndex + 1} / ${items.length}`;
+          const counterBadge = document.createElement("span");
+          counterBadge.className = "text-[11px] font-mono bg-cream-200 text-coffee-800 px-2 py-0.5 rounded-full font-bold";
+          counterBadge.textContent = `${index + 1} / ${items.length}`;
+          headerRow.appendChild(counterBadge);
         }
-        // 必須呼叫 popup.setContent() 更新，不可直接替換 outerHTML
-        popup.setContent(container);
+
+        // 相片外框
+        const photoFrame = document.createElement("div");
+        photoFrame.className = "w-full h-52 bg-cream-200 border border-cream-300 rounded-xs overflow-hidden mb-2.5 relative shadow-inner";
+
+        const photoImg = document.createElement("img");
+        photoImg.className = "w-full h-full object-cover transition-opacity duration-300";
+        photoImg.setAttribute("referrerpolicy", "no-referrer");
+        photoImg.src = normalizePhotoUrl(currentItem.photoUrl);
+        photoImg.alt = currentItem.userName || "自拍照片";
+        photoImg.onerror = function () {
+          this.src = "https://placehold.co/320x320/EDE3D2/6F4E37?text=SNAP+DIARY";
+        };
+        photoFrame.appendChild(photoImg);
+
+        // 暱稱與時間列
+        const metaRow = document.createElement("div");
+        metaRow.className = "flex items-center justify-between gap-2 mb-1";
+
+        const nameEl = document.createElement("span");
+        nameEl.className = "font-bold text-sm text-coffee-800 truncate";
+        nameEl.textContent = `@${currentItem.userName || "旅人"}`;
+
+        const timeEl = document.createElement("span");
+        timeEl.className = "text-[11px] font-mono text-coffee-500 whitespace-nowrap";
+        timeEl.textContent = currentItem.timestamp || "";
+
+        metaRow.appendChild(nameEl);
+        metaRow.appendChild(timeEl);
+
+        // 心情留言
+        const captionEl = document.createElement("p");
+        captionEl.className = "text-xs text-coffee-700 leading-relaxed bg-cream-100 px-2.5 py-1.5 rounded border border-cream-200 break-words";
+        captionEl.textContent = currentItem.caption || "在這裡打卡！";
+
+        container.appendChild(headerRow);
+        container.appendChild(photoFrame);
+        container.appendChild(metaRow);
+        container.appendChild(captionEl);
+
+        // 若有多張照片，加入「◀ 上一張 / 下一張 ▶」手動切換按鈕
+        if (items.length > 1) {
+          const navRow = document.createElement("div");
+          navRow.className = "flex items-center justify-between gap-2 mt-2.5 pt-2 border-t border-cream-200";
+
+          const prevBtn = document.createElement("button");
+          prevBtn.type = "button";
+          prevBtn.className = "flex-1 py-1 px-2 bg-cream-200 hover:bg-cream-300 text-coffee-800 text-xs font-bold rounded border border-coffee-500/40 cursor-pointer transition";
+          prevBtn.textContent = "◀ 上一張";
+
+          const nextBtn = document.createElement("button");
+          nextBtn.type = "button";
+          nextBtn.className = "flex-1 py-1 px-2 bg-coffee-600 hover:bg-coffee-700 text-cream-50 text-xs font-bold rounded border border-coffee-800 cursor-pointer transition";
+          nextBtn.textContent = "下一張 ▶";
+
+          L.DomEvent.on(prevBtn, "click", (ev) => {
+            L.DomEvent.stopPropagation(ev);
+            currentIndex = (currentIndex - 1 + items.length) % items.length;
+            popup.setContent(buildSlideElement(currentIndex));
+            resetAutoCarousel();
+          });
+
+          L.DomEvent.on(nextBtn, "click", (ev) => {
+            L.DomEvent.stopPropagation(ev);
+            currentIndex = (currentIndex + 1) % items.length;
+            popup.setContent(buildSlideElement(currentIndex));
+            resetAutoCarousel();
+          });
+
+          navRow.appendChild(prevBtn);
+          navRow.appendChild(nextBtn);
+          container.appendChild(navRow);
+        }
+
+        return container;
       }
 
       // 每 2.5 秒自動輪播切換
-      function resetAutoSlide() {
+      function resetAutoCarousel() {
         if (activeCarouselTimer) {
           clearInterval(activeCarouselTimer);
           activeCarouselTimer = null;
         }
         if (items.length > 1) {
           activeCarouselTimer = setInterval(() => {
-            if (!popup.isOpen()) {
-              clearInterval(activeCarouselTimer);
-              activeCarouselTimer = null;
-              return;
-            }
             currentIndex = (currentIndex + 1) % items.length;
-            updateSlide();
+            popup.setContent(buildSlideElement(currentIndex));
           }, 2500);
         }
       }
 
-      // 初始渲染第一張並啟動輪播
-      updateSlide();
-      resetAutoSlide();
+      // 初始渲染第一張並啟動自動輪播
+      popup.setContent(buildSlideElement(currentIndex));
+      resetAutoCarousel();
     }
 
-    // 啟動頁面時解析網址參數
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // 啟動頁面初始化
     initUrlParams();
   </script>
 </body>
