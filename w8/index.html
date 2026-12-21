@@ -6,7 +6,7 @@
   <title>拆猜ㄘㄞ｜黑白馬賽克文字拆解猜謎</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Tone.js for subtle retro SFX -->
+  <!-- Tone.js 音效引擎 -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
   <!-- Google Fonts: Noto Sans TC + Space Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -24,9 +24,7 @@
       --c-white: #ffffff;
     }
 
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     body {
       font-family: 'Noto Sans TC', sans-serif;
@@ -35,12 +33,12 @@
       margin: 0;
       min-height: 100vh;
       overflow-x: hidden;
-      /* 細緻黑白灰馬賽克格子背景 */
+      /* 黑白灰馬賽克棋盤格紋理 */
       background-image:
-        linear-gradient(45deg, #e2e2e2 25%, transparent 25%),
-        linear-gradient(-45deg, #e2e2e2 25%, transparent 25%),
-        linear-gradient(45deg, transparent 75%, #e2e2e2 75%),
-        linear-gradient(-45deg, transparent 75%, #e2e2e2 75%);
+        linear-gradient(45deg, #e0e0e0 25%, transparent 25%),
+        linear-gradient(-45deg, #e0e0e0 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #e0e0e0 75%),
+        linear-gradient(-45deg, transparent 75%, #e0e0e0 75%);
       background-size: 24px 24px;
       background-position: 0 0, 0 12px, 12px -12px, -12px 0;
     }
@@ -49,7 +47,7 @@
       font-family: 'Space Mono', 'Noto Sans TC', monospace;
     }
 
-    /* 馬賽克粗框硬陰影風格 */
+    /* 馬賽克粗框硬陰影 */
     .mosaic-card {
       background: var(--c-white);
       border: 3px solid var(--c-black);
@@ -88,30 +86,13 @@
       cursor: not-allowed;
     }
 
-    .mosaic-btn-dark {
-      background: var(--c-black);
-      color: var(--c-white);
-    }
+    .mosaic-btn-dark { background: var(--c-black); color: var(--c-white); }
+    .mosaic-btn-dark:hover:not(:disabled) { background: var(--c-dark); }
+    .mosaic-btn-light { background: var(--c-white); color: var(--c-black); }
+    .mosaic-btn-light:hover:not(:disabled) { background: var(--c-offwhite); }
+    .mosaic-btn-gray { background: var(--c-light); color: var(--c-black); }
 
-    .mosaic-btn-dark:hover:not(:disabled) {
-      background: var(--c-dark);
-    }
-
-    .mosaic-btn-light {
-      background: var(--c-white);
-      color: var(--c-black);
-    }
-
-    .mosaic-btn-light:hover:not(:disabled) {
-      background: var(--c-offwhite);
-    }
-
-    .mosaic-btn-gray {
-      background: var(--c-light);
-      color: var(--c-black);
-    }
-
-    /* INS 限時動態黑白虛線/漸層圓框 */
+    /* INS 限時動態黑白圓框 */
     .ins-story-ring {
       padding: 3px;
       border-radius: 9999px;
@@ -128,8 +109,8 @@
     .puzzle-canvas-bg {
       background-color: #ffffff;
       background-image:
-        linear-gradient(to right, rgba(0, 0, 0, 0.07) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(0, 0, 0, 0.07) 1px, transparent 1px);
+        linear-gradient(to right, rgba(0, 0, 0, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 0, 0, 0.08) 1px, transparent 1px);
       background-size: 20px 20px;
     }
 
@@ -145,12 +126,20 @@
       border-radius: 6px;
       user-select: none;
       line-height: 1;
-      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
 
     .stroke-tile:hover {
-      z-index: 40 !important;
-      transform: scale(1.12) rotate(0deg) !important;
+      z-index: 45 !important;
+      transform: scale(1.16) rotate(0deg) !important;
+    }
+
+    /* 極難混亂模式的干擾馬賽克方塊 */
+    .noise-block {
+      position: absolute;
+      pointer-events: none;
+      border: 1.5px solid #000;
+      opacity: 0.22;
     }
 
     /* 像素開關 */
@@ -164,11 +153,7 @@
       transition: background 0.2s;
       cursor: pointer;
     }
-
-    .toggle-track.active {
-      background: #000;
-    }
-
+    .toggle-track.active { background: #000; }
     .toggle-thumb {
       width: 20px;
       height: 20px;
@@ -180,77 +165,38 @@
       left: 2px;
       transition: transform 0.2s;
     }
+    .toggle-track.active .toggle-thumb { transform: translateX(23px); }
 
-    .toggle-track.active .toggle-thumb {
-      transform: translateX(23px);
-    }
-
-    /* 頒獎台柱狀馬賽克條紋 */
+    /* 立體三階頒獎台條紋 */
     .podium-1 {
-      background: repeating-linear-gradient(
-        -45deg,
-        #000000,
-        #000000 10px,
-        #1a1a1a 10px,
-        #1a1a1a 20px
-      );
+      background: repeating-linear-gradient(-45deg, #000, #000 10px, #1a1a1a 10px, #1a1a1a 20px);
       color: #ffffff;
     }
-
     .podium-2 {
-      background: repeating-linear-gradient(
-        -45deg,
-        #4a4a4a,
-        #4a4a4a 10px,
-        #666666 10px,
-        #666666 20px
-      );
+      background: repeating-linear-gradient(-45deg, #4a4a4a, #4a4a4a 10px, #666666 10px, #666666 20px);
       color: #ffffff;
     }
-
     .podium-3 {
-      background: repeating-linear-gradient(
-        -45deg,
-        #888888,
-        #888888 10px,
-        #a3a3a3 10px,
-        #a3a3a3 20px
-      );
+      background: repeating-linear-gradient(-45deg, #888888, #888888 10px, #a8a8a8 10px, #a8a8a8 20px);
       color: #000000;
     }
 
-    /* 自訂捲軸 */
-    ::-webkit-scrollbar {
-      width: 8px;
-      height: 8px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #f0f0f0;
-      border-left: 1px solid #000;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #4a4a4a;
-      border-radius: 4px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #000;
-    }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #f0f0f0; border-left: 1px solid #000; }
+    ::-webkit-scrollbar-thumb { background: #4a4a4a; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #000; }
 
     @keyframes popIn {
-      0% { opacity: 0; transform: scale(0.85); }
+      0% { opacity: 0; transform: scale(0.9); }
       100% { opacity: 1; transform: scale(1); }
     }
-    .animate-pop {
-      animation: popIn 0.25s ease-out forwards;
-    }
+    .animate-pop { animation: popIn 0.22s ease-out forwards; }
 
     @keyframes floatSlow {
       0%, 100% { transform: translateY(0px); }
       50% { transform: translateY(-6px); }
     }
-    .animate-float {
-      animation: floatSlow 2.4s ease-in-out infinite;
-    }
+    .animate-float { animation: floatSlow 2.4s ease-in-out infinite; }
   </style>
 </head>
 <body class="text-black antialiased selection:bg-black selection:text-white">
@@ -258,10 +204,9 @@
   <!-- 頂部 INS 風格導覽列 -->
   <header class="sticky top-0 z-40 bg-white border-b-4 border-black">
     <div class="max-w-5xl mx-auto px-3 sm:px-5 h-16 flex items-center justify-between gap-2">
-      <!-- 品牌 Logo -->
+      <!-- 品牌 Logo + INS 相機與黑白認證徽章 -->
       <div class="flex items-center gap-2.5 cursor-pointer" onclick="uiGoHomeConfirm()">
         <div class="w-10 h-10 bg-black text-white rounded-lg border-2 border-black flex items-center justify-center shadow-[3px_3px_0_#888]">
-          <!-- INS 相機馬賽克圖示 -->
           <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
             <rect x="2" y="2" width="20" height="20" rx="5"></rect>
             <circle cx="12" cy="12" r="4.5"></circle>
@@ -269,19 +214,25 @@
           </svg>
         </div>
         <div>
-          <h1 class="text-xl sm:text-2xl font-black tracking-tight leading-none">拆猜ㄘㄞ</h1>
-          <p class="text-[10px] sm:text-xs font-mono-tech text-[#4a4a4a] tracking-wider">#MOSAIC_WORD_GAME</p>
+          <div class="flex items-center gap-1">
+            <h1 class="text-xl sm:text-2xl font-black tracking-tight leading-none">拆猜ㄘㄞ</h1>
+            <!-- INS 黑白認證徽章 -->
+            <svg class="w-4 h-4 text-black shrink-0" viewBox="0 0 24 24" fill="currentColor" title="官方認證">
+              <path d="M12 2l2.3 1.7 2.8-.2 1.2 2.6 2.5 1.4-.3 2.8L22 12l-1.5 2.3.3 2.8-2.5 1.4-1.2 2.6-2.8-.2L12 22l-2.3-1.7-2.8.2-1.2-2.6-2.5-1.4.3-2.8L2 12l1.5-2.3-.3-2.8 2.5-1.4 1.2-2.6 2.8.2L12 2zm-1.2 13.4l5.2-5.2-1.4-1.4-3.8 3.8-1.8-1.8-1.4 1.4 3.2 3.2z"/>
+            </svg>
+          </div>
+          <p class="text-[10px] sm:text-xs font-mono-tech text-[#4a4a4a] tracking-wider">@拆猜ㄘㄞ • MOSAIC</p>
         </div>
       </div>
 
-      <!-- 右側功能區：房主模式快捷開關 + 音效 + 連線狀態 -->
-      <div class="flex items-center gap-2 sm:gap-3">
-        <!-- 房主模式快捷開關 -->
-        <button id="topHostModeBtn" onclick="toggleHostModePanel()" class="mosaic-btn mosaic-btn-light px-2.5 py-1.5 text-xs sm:text-sm font-bold flex items-center gap-1.5" title="開啟或設定房主模式">
+      <!-- 右側功能區：開啟房主模式 / 房主設置 + 音效 + 連線狀態 -->
+      <div class="flex items-center gap-2 sm:gap-2.5">
+        <button id="topHostModeBtn" onclick="openHostControlCenter()" class="mosaic-btn mosaic-btn-light px-2.5 py-1.5 text-xs sm:text-sm font-black flex items-center gap-1.5" title="開啟房主模式 / 房主設置">
+          <!-- 九宮格 / 皇冠圖示 -->
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
             <path d="M2 18h20L19 7l-5 5-2-7-2 7-5-5-3 11z"></path>
           </svg>
-          <span class="hidden sm:inline">房主模式</span>
+          <span class="hidden sm:inline">房主設置</span>
           <span id="topHostBadge" class="px-1.5 py-0.5 text-[10px] rounded bg-[#d4d4d4] text-black font-mono-tech">OFF</span>
         </button>
 
@@ -290,7 +241,6 @@
           <svg id="soundOnIcon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
             <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
           </svg>
           <svg id="soundOffIcon" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
@@ -299,7 +249,7 @@
           </svg>
         </button>
 
-        <!-- 連線狀態標籤 -->
+        <!-- 連線狀態 -->
         <div id="connBadge" class="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full border-2 border-black bg-[#f0f0f0] text-xs font-mono-tech font-bold">
           <span id="connDot" class="w-2.5 h-2.5 rounded-full bg-[#888]"></span>
           <span id="connText">連線中</span>
@@ -327,6 +277,18 @@
           </div>
           <div class="flex flex-col items-center gap-1">
             <div class="ins-story-ring">
+              <div class="w-12 h-12 rounded-full bg-[#f0f0f0] border-2 border-black flex items-center justify-center">
+                <!-- 九宮格 SVG -->
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect>
+                  <rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect>
+                </svg>
+              </div>
+            </div>
+            <span class="text-[11px] font-bold">#馬賽克</span>
+          </div>
+          <div class="flex flex-col items-center gap-1">
+            <div class="ins-story-ring">
               <div class="w-12 h-12 rounded-full bg-[#f0f0f0] border-2 border-black flex items-center justify-center text-lg">📺</div>
             </div>
             <span class="text-[11px] font-bold">#卡通</span>
@@ -345,98 +307,101 @@
           </div>
           <div class="flex flex-col items-center gap-1">
             <div class="ins-story-ring">
-              <div class="w-12 h-12 rounded-full bg-black text-white border-2 border-black flex items-center justify-center text-sm font-mono-tech font-bold">TOP3</div>
+              <div class="w-12 h-12 rounded-full bg-black text-white border-2 border-black flex items-center justify-center">
+                <!-- 星芒 SVG -->
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8L12 2z"/>
+                </svg>
+              </div>
             </div>
             <span class="text-[11px] font-bold">#頒獎台</span>
           </div>
           <div class="ml-auto pl-4 border-l-2 border-dashed border-[#888] hidden sm:block">
-            <p class="text-xs font-bold text-[#4a4a4a]">把字拆成最細碎的筆畫零件</p>
-            <p class="text-xs text-[#888] font-mono-tech">例：火 → 丿、丶、人｜隨機打亂不排排站！</p>
+            <p class="text-xs font-black text-black">極致細碎筆畫拆解 • 絕不排排站！</p>
+            <p class="text-xs text-[#4a4a4a] font-mono-tech">火 → 丿、丶、人｜隨機散落旋轉</p>
           </div>
         </div>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <!-- 左側：玩家檔案與加入/開房 -->
+        <!-- 左側：玩家設定與 5 碼開房/加入 -->
         <div class="lg:col-span-7 space-y-6">
           <div class="mosaic-card p-5 sm:p-6 space-y-5">
             <div class="flex items-center justify-between border-b-2 border-black pb-3">
               <div class="flex items-center gap-2">
                 <span class="w-3 h-3 bg-black inline-block"></span>
-                <h2 class="text-lg font-black">玩家設定</h2>
+                <h2 class="text-lg font-black">玩家檔案與連線大廳</h2>
               </div>
-              <span class="text-xs font-mono-tech text-[#4a4a4a]">@PLAYER_PROFILE</span>
+              <span class="text-xs font-mono-tech text-[#4a4a4a]">@PLAYER</span>
             </div>
 
-            <!-- 暱稱輸入 -->
             <div>
               <label class="block text-sm font-bold mb-1.5">你的暱稱</label>
-              <input id="nicknameInput" type="text" maxlength="12" placeholder="輸入暱稱（例如：拆字大師）"
+              <input id="nicknameInput" type="text" maxlength="12" placeholder="輸入暱稱（例如：拆字高手）"
                 class="w-full px-4 py-3 border-2 border-black rounded-lg bg-[#f0f0f0] focus:bg-white focus:outline-none font-bold text-base" />
             </div>
 
-            <!-- 黑白像素/INS 風格頭像選擇 -->
             <div>
               <label class="block text-sm font-bold mb-2">選擇黑白頭像</label>
               <div id="avatarPicker" class="grid grid-cols-4 sm:grid-cols-8 gap-2"></div>
             </div>
 
-            <!-- 開啟房主模式開關（大廳明顯入口） -->
+            <!-- 顯眼的「開啟房主模式」開關 -->
             <div class="p-4 rounded-xl border-2 border-black bg-[#f0f0f0] flex items-center justify-between gap-3">
               <div>
                 <div class="flex items-center gap-2">
                   <span class="font-black text-sm sm:text-base">開啟房主模式</span>
                   <span class="px-1.5 py-0.5 text-[10px] font-mono-tech bg-black text-white rounded">HOST</span>
                 </div>
-                <p class="text-xs text-[#4a4a4a] mt-0.5">自訂分類、回合數、地獄打亂難度與專屬題庫</p>
+                <p class="text-xs text-[#4a4a4a] mt-0.5">展開完整房主設置：回合、時間、極難混亂與自訂題目</p>
               </div>
               <div id="lobbyHostToggle" onclick="toggleHostMode()" class="toggle-track shrink-0" role="switch" aria-checked="false">
                 <div class="toggle-thumb"></div>
               </div>
             </div>
 
-            <!-- 操作按鈕區 -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+            <!-- 建立房間 / 加入房間（5 碼房號） -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
               <button onclick="createRoom()" class="mosaic-btn mosaic-btn-dark py-3.5 px-4 font-black text-base flex items-center justify-center gap-2">
                 <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                  <line x1="12" y1="5" x2="12" y2="19"></line>
-                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                  <line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line>
                 </svg>
-                建立新房間
+                建立房間（5碼）
               </button>
 
               <div class="flex gap-2">
-                <input id="joinCodeInput" type="text" maxlength="6" placeholder="輸入6碼房號"
+                <input id="joinCodeInput" type="text" maxlength="5" placeholder="輸入5碼房號"
                   class="w-full px-3 py-3 border-2 border-black rounded-lg bg-white font-mono-tech font-bold uppercase tracking-widest text-center focus:outline-none" />
-                <button onclick="joinRoom()" class="mosaic-btn mosaic-btn-light px-4 font-black shrink-0">加入</button>
+                <button onclick="joinRoom()" class="mosaic-btn mosaic-btn-light px-4 font-black shrink-0">加入房間</button>
               </div>
             </div>
           </div>
 
-          <!-- INS 風格玩法示範貼文 -->
+          <!-- INS 貼文風格玩法示範 -->
           <div class="mosaic-card overflow-hidden">
             <div class="px-4 py-3 border-b-2 border-black flex items-center justify-between bg-white">
-              <div class="flex items-center gap-2.5">
+              <div class="flex items-center gap-2">
                 <div class="w-8 h-8 rounded-full bg-black text-white flex items-center justify-center font-black text-xs">拆</div>
-                <div>
-                  <div class="text-sm font-black leading-tight">chai_cai_official</div>
-                  <div class="text-[10px] text-[#4a4a4a] font-mono-tech">遊戲玩法預覽 • 黑白馬賽克</div>
+                <div class="flex items-center gap-1">
+                  <span class="text-sm font-black">@拆猜ㄘㄞ</span>
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 2l2.3 1.7 2.8-.2 1.2 2.6 2.5 1.4-.3 2.8L22 12l-1.5 2.3.3 2.8-2.5 1.4-1.2 2.6-2.8-.2L12 22l-2.3-1.7-2.8.2-1.2-2.6-2.5-1.4.3-2.8L2 12l1.5-2.3-.3-2.8 2.5-1.4 1.2-2.6 2.8.2L12 2zm-1.2 13.4l5.2-5.2-1.4-1.4-3.8 3.8-1.8-1.8-1.4 1.4 3.2 3.2z"/>
+                  </svg>
                 </div>
               </div>
-              <span class="font-mono-tech text-xs font-bold px-2 py-0.5 border border-black rounded">#範例</span>
+              <span class="font-mono-tech text-xs font-bold px-2 py-0.5 border border-black rounded">#拆解範例</span>
             </div>
             <div class="p-4 puzzle-canvas-bg border-b-2 border-black">
               <div class="flex flex-wrap items-center justify-center gap-3 py-3">
                 <span class="px-3 py-2 bg-white border-2 border-black shadow-[3px_3px_0_#000] font-black text-xl -rotate-12">丿</span>
-                <span class="px-3 py-2 bg-[#f0f0f0] border-2 border-black shadow-[3px_3px_0_#000] font-black text-2xl rotate-45">人</span>
+                <span class="px-3 py-2 bg-[#1a1a1a] text-white border-2 border-black shadow-[3px_3px_0_#888] font-black text-2xl rotate-45">人</span>
                 <span class="px-3 py-2 bg-[#d4d4d4] border-2 border-black shadow-[3px_3px_0_#000] font-black text-lg -rotate-45">丶</span>
-                <span class="mx-2 font-mono-tech font-black text-xl">=</span>
+                <span class="mx-2 font-mono-tech font-black text-xl">＝</span>
                 <span class="px-4 py-2 bg-black text-white border-2 border-black font-black text-2xl rounded">火</span>
               </div>
             </div>
             <div class="px-4 py-3 bg-white flex items-center justify-between">
               <div class="flex items-center gap-4">
-                <!-- 愛心 / 留言 / 紙飛機 -->
                 <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
                 <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
                 <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
@@ -444,12 +409,12 @@
               <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
             </div>
             <div class="px-4 pb-3 text-xs text-[#1a1a1a] leading-relaxed">
-              <span class="font-black">chai_cai_official</span> 越快猜出正確的卡通、歌曲或詞語，分數越高！最後前三名將登上黑白馬賽克頒獎台慶祝 🏆 <span class="text-[#4a4a4a] font-bold">#拆猜ㄘㄞ #多人連線 #文字猜謎</span>
+              <span class="font-black">@拆猜ㄘㄞ</span> 越快猜出正確的詞語、卡通或歌曲，速度加分越高！最終前三名將登上立體馬賽克頒獎台慶祝 🏆 <span class="text-[#4a4a4a] font-bold">#拆猜ㄘㄞ #黑白馬賽克 #多人連線</span>
             </div>
           </div>
         </div>
 
-        <!-- 右側：房主設置面板（大廳可直接預先配置） -->
+        <!-- 右側：房主設置面板 -->
         <div class="lg:col-span-5">
           <div id="lobbyHostSettingsCard" class="mosaic-card p-5 space-y-4">
             <div class="flex items-center justify-between border-b-2 border-black pb-3">
@@ -462,19 +427,20 @@
               <span id="hostPanelStatus" class="text-xs font-mono-tech px-2 py-0.5 rounded border border-black bg-[#f0f0f0]">預設模式</span>
             </div>
 
-            <div id="hostSettingsFields" class="space-y-4">
-              <!-- 題目分類 -->
+            <div class="space-y-4">
+              <!-- 題庫分類 -->
               <div>
-                <label class="block text-xs font-black uppercase tracking-wider mb-1.5">題目分類</label>
-                <div class="grid grid-cols-2 gap-2" id="settingCategoryGroup">
-                  <button type="button" data-cat="all" onclick="setSetting('category','all')" class="cat-btn mosaic-btn mosaic-btn-dark py-2 text-xs font-bold">全部混合</button>
+                <label class="block text-xs font-black uppercase tracking-wider mb-1.5">題庫分類</label>
+                <div class="grid grid-cols-3 gap-1.5" id="settingCategoryGroup">
+                  <button type="button" data-cat="all" onclick="setSetting('category','all')" class="cat-btn mosaic-btn mosaic-btn-dark py-2 text-xs font-bold">全部</button>
+                  <button type="button" data-cat="idiom" onclick="setSetting('category','idiom')" class="cat-btn mosaic-btn mosaic-btn-light py-2 text-xs font-bold">📜 詞語</button>
                   <button type="button" data-cat="cartoon" onclick="setSetting('category','cartoon')" class="cat-btn mosaic-btn mosaic-btn-light py-2 text-xs font-bold">📺 卡通</button>
                   <button type="button" data-cat="song" onclick="setSetting('category','song')" class="cat-btn mosaic-btn mosaic-btn-light py-2 text-xs font-bold">🎵 歌曲</button>
-                  <button type="button" data-cat="idiom" onclick="setSetting('category','idiom')" class="cat-btn mosaic-btn mosaic-btn-light py-2 text-xs font-bold">📜 詞語</button>
+                  <button type="button" data-cat="custom" onclick="setSetting('category','custom')" class="cat-btn col-span-2 mosaic-btn mosaic-btn-light py-2 text-xs font-bold">✨ 僅自訂題目</button>
                 </div>
               </div>
 
-              <!-- 回合數 & 限時 -->
+              <!-- 回合數 & 每回合時間 -->
               <div class="grid grid-cols-2 gap-3">
                 <div>
                   <label class="block text-xs font-black mb-1.5">回合數</label>
@@ -487,42 +453,42 @@
                   </select>
                 </div>
                 <div>
-                  <label class="block text-xs font-black mb-1.5">每回合限時</label>
+                  <label class="block text-xs font-black mb-1.5">每回合時間</label>
                   <select id="settingTime" onchange="setSetting('roundTime', Number(this.value))"
                     class="w-full px-3 py-2 border-2 border-black rounded-lg bg-white font-mono-tech font-bold text-sm">
                     <option value="30">30 秒</option>
                     <option value="45" selected>45 秒</option>
                     <option value="60">60 秒</option>
+                    <option value="90">90 秒</option>
                   </select>
                 </div>
               </div>
 
-              <!-- 拆解與打亂複雜度 -->
+              <!-- 拆解混亂度設定 -->
               <div>
-                <label class="block text-xs font-black mb-1.5">拆解打亂複雜度</label>
-                <div class="grid grid-cols-3 gap-2">
-                  <button type="button" data-diff="normal" onclick="setSetting('difficulty','normal')" class="diff-btn mosaic-btn mosaic-btn-light py-2 text-xs font-bold">一般</button>
-                  <button type="button" data-diff="hard" onclick="setSetting('difficulty','hard')" class="diff-btn mosaic-btn mosaic-btn-dark py-2 text-xs font-bold">困難</button>
-                  <button type="button" data-diff="hell" onclick="setSetting('difficulty','hell')" class="diff-btn mosaic-btn mosaic-btn-light py-2 text-xs font-bold">地獄</button>
+                <label class="block text-xs font-black mb-1.5">拆解混亂度</label>
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" data-diff="standard" onclick="setSetting('difficulty','standard')" class="diff-btn mosaic-btn mosaic-btn-dark py-2 text-xs font-bold">標準打散</button>
+                  <button type="button" data-diff="chaos" onclick="setSetting('difficulty','chaos')" class="diff-btn mosaic-btn mosaic-btn-light py-2 text-xs font-bold">極難混亂</button>
                 </div>
-                <p id="diffDesc" class="text-[11px] text-[#4a4a4a] mt-1.5">困難：零件大幅旋轉（±75°）、大小交錯散落。</p>
+                <p id="diffDesc" class="text-[11px] text-[#4a4a4a] mt-1.5">標準打散：零件隨機散落、旋轉（±40°）與大小變化。</p>
               </div>
 
-              <!-- 自訂題庫 -->
+              <!-- 房主自訂題目（留空零件可自動拆解） -->
               <div class="pt-3 border-t-2 border-dashed border-black space-y-2.5">
                 <div class="flex items-center justify-between">
-                  <span class="text-xs font-black">房主自訂題庫</span>
+                  <span class="text-xs font-black">房主自訂題目</span>
                   <span id="customCountBadge" class="text-[11px] font-mono-tech bg-black text-white px-2 py-0.5 rounded">0 題</span>
                 </div>
                 <div class="grid grid-cols-3 gap-2">
-                  <input id="customAnswer" type="text" placeholder="謎底（如：火花）" class="col-span-2 px-2.5 py-2 border-2 border-black rounded-lg text-xs font-bold bg-[#f0f0f0] focus:bg-white" />
+                  <input id="customAnswer" type="text" placeholder="輸入答案（如：火花）" class="col-span-2 px-2.5 py-2 border-2 border-black rounded-lg text-xs font-bold bg-[#f0f0f0] focus:bg-white" />
                   <select id="customCat" class="px-2 py-2 border-2 border-black rounded-lg text-xs font-bold bg-white">
                     <option value="詞語">詞語</option>
                     <option value="卡通">卡通</option>
                     <option value="歌曲">歌曲</option>
                   </select>
                 </div>
-                <input id="customParts" type="text" placeholder="拆解零件，逗號分隔（如：丿,丶,人,艹,亻,匕）" class="w-full px-2.5 py-2 border-2 border-black rounded-lg text-xs font-bold bg-[#f0f0f0] focus:bg-white" />
+                <input id="customParts" type="text" placeholder="拆解零件（選填，逗號分隔；留空將自動拆解）" class="w-full px-2.5 py-2 border-2 border-black rounded-lg text-xs font-bold bg-[#f0f0f0] focus:bg-white" />
                 <button type="button" onclick="addCustomQuestion()" class="w-full mosaic-btn mosaic-btn-gray py-2 text-xs font-black">＋ 加入自訂題目</button>
                 <div id="customQuestionsList" class="max-h-28 overflow-y-auto space-y-1.5"></div>
               </div>
@@ -534,23 +500,22 @@
 
     <!-- ==================== 2. 房間等待室 (ROOM) ==================== -->
     <section id="viewRoom" class="hidden space-y-6 animate-pop">
-      <!-- 房間頂部資訊卡 -->
       <div class="mosaic-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div class="flex items-center gap-2">
             <span class="px-2 py-0.5 bg-black text-white text-xs font-mono-tech font-bold rounded">ROOM</span>
-            <span id="roomCodeDisplay" class="text-2xl sm:text-3xl font-mono-tech font-black tracking-widest">------</span>
+            <span id="roomCodeDisplay" class="text-2xl sm:text-3xl font-mono-tech font-black tracking-widest">-----</span>
           </div>
-          <p class="text-xs text-[#4a4a4a] mt-1">分享房號或邀請連結給朋友，一起加入拆字大戰！</p>
+          <p class="text-xs text-[#4a4a4a] mt-1">複製 5 碼房號或邀請連結給朋友，一起加入拆字大戰！</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <button onclick="copyRoomCode()" class="mosaic-btn mosaic-btn-light px-3.5 py-2 text-xs sm:text-sm font-black flex items-center gap-1.5">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-            複製房號
+            一鍵複製房號
           </button>
           <button onclick="copyInviteLink()" class="mosaic-btn mosaic-btn-dark px-3.5 py-2 text-xs sm:text-sm font-black flex items-center gap-1.5">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
-            複製邀請連結
+            分享連結
           </button>
           <button onclick="leaveRoom()" class="mosaic-btn mosaic-btn-gray px-3 py-2 text-xs sm:text-sm font-bold">離開</button>
         </div>
@@ -566,25 +531,25 @@
           <div id="roomPlayerList" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
         </div>
 
-        <!-- 房間內房主設定與開局控制 -->
+        <!-- 房間設定與房主控制 -->
         <div class="lg:col-span-5 mosaic-card p-5 space-y-4">
           <div class="flex items-center justify-between border-b-2 border-black pb-3">
             <h3 class="text-lg font-black">本局設定</h3>
             <span id="roomHostTag" class="text-xs font-mono-tech px-2 py-0.5 border border-black rounded bg-[#f0f0f0]">等待房主</span>
           </div>
 
-          <div id="roomSettingsSummary" class="space-y-2 text-sm">
-            <!-- JS 動態填入 -->
-          </div>
+          <div id="roomSettingsSummary" class="space-y-2 text-sm"></div>
 
-          <!-- 房主專屬按鈕 -->
           <div id="roomHostControls" class="hidden space-y-3 pt-3 border-t-2 border-dashed border-black">
-            <button onclick="openHostSettingsModal()" class="w-full mosaic-btn mosaic-btn-light py-2.5 text-sm font-black">⚙ 調整房主設置 / 自訂題庫</button>
+            <button onclick="openHostControlCenter()" class="w-full mosaic-btn mosaic-btn-light py-2.5 text-sm font-black">⚙ 開啟房主設置 / 自訂題目</button>
             <button onclick="startGame()" class="w-full mosaic-btn mosaic-btn-dark py-3.5 text-base font-black">▶ 開始遊戲</button>
           </div>
 
-          <div id="roomGuestHint" class="text-xs text-[#4a4a4a] bg-[#f0f0f0] p-3 rounded-lg border border-black">
-            等待房主按下「開始遊戲」... 你也可以點擊右上角「房主模式」查看設定。
+          <div id="roomGuestHint" class="space-y-2.5 pt-2">
+            <p class="text-xs text-[#4a4a4a] bg-[#f0f0f0] p-3 rounded-lg border border-black">
+              等待房主開始遊戲... 你也可以點擊下方按鈕檢視設定或接管房主權限。
+            </p>
+            <button onclick="openHostControlCenter()" class="w-full mosaic-btn mosaic-btn-light py-2 text-xs font-black">👑 開啟房主模式 / 接管權限</button>
           </div>
         </div>
       </div>
@@ -594,82 +559,103 @@
     <section id="viewGame" class="hidden space-y-4 animate-pop">
       <!-- 頂部回合資訊條 -->
       <div class="mosaic-card-sm px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
+        <div class="flex items-center gap-2.5 flex-wrap">
           <span class="px-2.5 py-1 bg-black text-white font-mono-tech font-bold text-xs rounded">
             ROUND <span id="gameRoundNum">1</span>/<span id="gameTotalRounds">5</span>
           </span>
-          <span id="gameCategoryTag" class="px-2.5 py-1 bg-[#f0f0f0] border-2 border-black font-black text-xs rounded">#卡通</span>
-          <span id="gameHintBadge" class="hidden px-2.5 py-1 bg-[#d4d4d4] border-2 border-black font-bold text-xs rounded">提示：4 個字</span>
+          <span id="gameCategoryTag" class="px-2.5 py-1 bg-[#f0f0f0] border-2 border-black font-black text-xs rounded">#分類</span>
+          <span id="gameHintBadge" class="hidden px-2.5 py-1 bg-[#d4d4d4] border-2 border-black font-bold text-xs rounded">💡 提示</span>
         </div>
 
-        <!-- 倒數計時器 -->
         <div class="flex items-center gap-2">
-          <span class="text-xs font-bold text-[#4a4a4a]">剩餘時間</span>
+          <span class="text-xs font-bold text-[#4a4a4a]">倒數</span>
           <div id="gameTimerBox" class="px-3 py-1 border-2 border-black rounded-lg bg-white font-mono-tech font-black text-lg min-w-[64px] text-center">45</div>
         </div>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <!-- 左側：INS 貼文風格拆字畫布 -->
+        <!-- 左側：INS 貼文卡片風格拆字畫布 -->
         <div class="lg:col-span-8 space-y-4">
           <div class="mosaic-card overflow-hidden">
             <!-- INS 貼文標頭 -->
-            <div class="px-4 py-2.5 border-b-2 border-black flex items-center justify-between bg-white">
+            <div class="px-4 py-2.5 border-b-2 border-black flex flex-wrap items-center justify-between gap-2 bg-white">
               <div class="flex items-center gap-2">
                 <div class="w-7 h-7 rounded-full bg-black text-white flex items-center justify-center font-black text-xs">拆</div>
-                <span class="text-sm font-black">chai_cai_puzzle</span>
-                <span class="text-xs text-[#888] font-mono-tech">• 隨機打亂</span>
+                <span class="text-sm font-black">@拆猜ㄘㄞ</span>
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 2l2.3 1.7 2.8-.2 1.2 2.6 2.5 1.4-.3 2.8L22 12l-1.5 2.3.3 2.8-2.5 1.4-1.2 2.6-2.8-.2L12 22l-2.3-1.7-2.8.2-1.2-2.6-2.5-1.4.3-2.8L2 12l1.5-2.3-.3-2.8 2.5-1.4 1.2-2.6 2.8.2L12 2zm-1.2 13.4l5.2-5.2-1.4-1.4-3.8 3.8-1.8-1.8-1.4 1.4 3.2 3.2z"/>
+                </svg>
+                <span class="text-xs text-[#4a4a4a] font-mono-tech" id="postRoundMeta">• R1</span>
               </div>
-              <div id="inGameHostTools" class="hidden flex items-center gap-2">
-                <button onclick="hostGiveHint()" class="mosaic-btn mosaic-btn-light px-2.5 py-1 text-xs font-black">💡 發放提示</button>
-                <button onclick="hostSkipRound()" class="mosaic-btn mosaic-btn-gray px-2.5 py-1 text-xs font-black">⏭ 跳過本題</button>
+
+              <!-- 遊戲中房主控制列 -->
+              <div id="inGameHostTools" class="hidden flex items-center gap-1.5 flex-wrap">
+                <button onclick="hostGiveHint()" class="mosaic-btn mosaic-btn-light px-2.5 py-1 text-xs font-black">💡 提示</button>
+                <button onclick="hostSkipRound()" class="mosaic-btn mosaic-btn-gray px-2.5 py-1 text-xs font-black">⏹ 提前結束</button>
+                <button onclick="startGame()" class="mosaic-btn mosaic-btn-light px-2.5 py-1 text-xs font-black">↻ 重開</button>
               </div>
             </div>
 
-            <!-- 拆解文字零件散落畫布（絕不排排站） -->
-            <div id="puzzleCanvas" class="relative w-full h-[320px] sm:h-[380px] puzzle-canvas-bg overflow-hidden select-none">
-              <!-- JS 動態散落 stroke-tile -->
-            </div>
+            <!-- 隨機散落拆字畫布（絕不排排站） -->
+            <div id="puzzleCanvas" class="relative w-full h-[330px] sm:h-[390px] puzzle-canvas-bg overflow-hidden select-none"></div>
 
-            <!-- 回合結束揭曉覆蓋層 -->
+            <!-- 回合答案揭曉區 -->
             <div id="roundRevealBanner" class="hidden p-4 bg-[#1a1a1a] text-white border-t-2 border-black space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <span class="text-xs font-mono-tech text-[#d4d4d4]">本回合謎底</span>
-                  <h3 id="revealAnswerText" class="text-2xl sm:text-3xl font-black tracking-widest">火影忍者</h3>
+                  <span class="text-xs font-mono-tech text-[#d4d4d4]">本回合答案揭曉</span>
+                  <h3 id="revealAnswerText" class="text-2xl sm:text-3xl font-black tracking-widest">答案</h3>
                 </div>
                 <button id="hostNextRoundBtn" onclick="hostNextRound()" class="hidden mosaic-btn mosaic-btn-light px-4 py-2 text-sm font-black">
                   下一回合 ▶
                 </button>
               </div>
-              <!-- 各字拆解還原對照 -->
               <div id="revealBreakdown" class="flex flex-wrap gap-2 pt-1"></div>
+              <div id="revealRoundScores" class="text-xs text-[#d4d4d4] font-mono-tech pt-1"></div>
             </div>
 
-            <!-- INS 底部互動列 -->
+            <!-- INS 底部互動列（愛心 / 留言 / 紙飛機分享 / 書籤收藏） -->
             <div class="px-4 py-2.5 border-t-2 border-black bg-white flex items-center justify-between">
               <div class="flex items-center gap-4 text-xs font-bold">
-                <button onclick="triggerLikeEffect()" class="flex items-center gap-1 hover:opacity-70">
-                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+                <button onclick="triggerLikeEffect()" class="flex items-center gap-1 hover:opacity-70" title="按讚">
+                  <svg id="likeHeartSvg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                  </svg>
                   <span id="likeCountText" class="font-mono-tech">0</span>
                 </button>
-                <span class="text-[#4a4a4a] font-mono-tech" id="solvedCountText">0 人已答對</span>
+                <button onclick="document.getElementById('guessInput').focus()" class="flex items-center gap-1 hover:opacity-70" title="留言猜題">
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+                  </svg>
+                  <span id="solvedCountText" class="font-mono-tech text-[#4a4a4a]">0 人答對</span>
+                </button>
+                <button onclick="copyRoomCode()" class="hover:opacity-70" title="複製房號分享">
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                  </svg>
+                </button>
               </div>
-              <span class="text-[11px] font-mono-tech text-[#4a4a4a]">#拆猜ㄘㄞ</span>
+              <button id="bookmarkBtn" onclick="toggleBookmark()" class="hover:opacity-70" title="收藏本題">
+                <svg id="bookmarkSvg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+                </svg>
+              </button>
+            </div>
+            <div class="px-4 pb-2.5 bg-white text-[11px] font-mono-tech text-[#4a4a4a]">
+              <span id="postHashtags">#拆猜ㄘㄞ #黑白馬賽克 #文字拆解</span>
             </div>
           </div>
 
-          <!-- INS 留言區風格猜題輸入框 -->
+          <!-- 猜題輸入框 -->
           <form onsubmit="submitGuess(event)" class="mosaic-card-sm p-2.5 flex items-center gap-2 bg-white">
-            <input id="guessInput" type="text" autocomplete="off" placeholder="在這裡輸入你的猜測答案..."
+            <input id="guessInput" type="text" autocomplete="off" placeholder="輸入你的猜測答案（猜對會自動隱藏不劇透）..."
               class="flex-1 px-3 py-2.5 text-sm sm:text-base font-bold bg-[#f0f0f0] rounded-lg border-2 border-transparent focus:border-black focus:bg-white focus:outline-none" />
-            <button id="guessSubmitBtn" type="submit" class="mosaic-btn mosaic-btn-dark px-5 py-2.5 text-sm font-black shrink-0">送出</button>
+            <button type="submit" class="mosaic-btn mosaic-btn-dark px-5 py-2.5 text-sm font-black shrink-0">送出</button>
           </form>
         </div>
 
-        <!-- 右側：即時積分榜 + INS 留言猜測紀錄 -->
+        <!-- 右側：即時積分榜 + INS 留言猜測動態 -->
         <div class="lg:col-span-4 space-y-4">
-          <!-- 即時積分榜 -->
           <div class="mosaic-card-sm p-4 space-y-2.5">
             <div class="flex items-center justify-between border-b-2 border-black pb-2">
               <h3 class="text-sm font-black">即時排行榜</h3>
@@ -678,10 +664,9 @@
             <div id="gameScoreboard" class="space-y-2 max-h-48 overflow-y-auto pr-1"></div>
           </div>
 
-          <!-- INS 留言區（猜測紀錄） -->
-          <div class="mosaic-card-sm p-4 flex flex-col h-[260px]">
+          <div class="mosaic-card-sm p-4 flex flex-col h-[270px]">
             <div class="flex items-center justify-between border-b-2 border-black pb-2 mb-2">
-              <h3 class="text-sm font-black">猜測留言區</h3>
+              <h3 class="text-sm font-black">即時猜測動態</h3>
               <span class="text-[11px] font-mono-tech text-[#4a4a4a]">LIVE</span>
             </div>
             <div id="gameChatFeed" class="flex-1 overflow-y-auto space-y-2 text-xs pr-1"></div>
@@ -690,62 +675,78 @@
       </div>
     </section>
 
-    <!-- ==================== 4. 前三名頒獎台慶祝畫面 (PODIUM) ==================== -->
+    <!-- ==================== 4. 前三名立體頒獎台慶祝畫面 (PODIUM) ==================== -->
     <section id="viewPodium" class="hidden space-y-6 animate-pop relative">
-      <!-- 慶祝粒子畫布（馬賽克方塊 + INS 愛心） -->
       <canvas id="confettiCanvas" class="fixed inset-0 pointer-events-none z-30"></canvas>
 
       <div class="mosaic-card p-6 sm:p-8 text-center space-y-6 relative z-10 overflow-hidden">
         <div class="space-y-1">
-          <span class="inline-block px-3 py-1 bg-black text-white font-mono-tech text-xs font-bold rounded-full">#拆猜ㄘㄞ • FINAL RESULTS</span>
+          <span class="inline-block px-3 py-1 bg-black text-white font-mono-tech text-xs font-bold rounded-full">#拆猜ㄘㄞ • FINAL PODIUM</span>
           <h2 class="text-3xl sm:text-4xl font-black tracking-tight">🏆 榮耀頒獎台 🏆</h2>
-          <p class="text-xs sm:text-sm text-[#4a4a4a] font-bold">恭喜以下文字拆解大師登上黑白馬賽克榮耀之巔！</p>
+          <p class="text-xs sm:text-sm text-[#4a4a4a] font-bold">恭喜前三名文字拆解大師登上黑白馬賽克榮耀之巔！</p>
         </div>
 
-        <!-- 高低頒獎台（左2、中1、右3） -->
-        <div id="podiumStage" class="flex items-end justify-center gap-3 sm:gap-6 pt-8 pb-2 max-w-2xl mx-auto">
-          <!-- JS 動態生成前三名 -->
-        </div>
+        <!-- 立體三階頒獎台（左亞軍、中冠軍、右季軍） -->
+        <div id="podiumStage" class="flex items-end justify-center gap-3 sm:gap-6 pt-8 pb-2 max-w-2xl mx-auto"></div>
 
-        <!-- 其餘名次表 -->
+        <!-- 其餘名次 -->
         <div id="podiumRestList" class="max-w-md mx-auto space-y-2 text-left pt-4 border-t-2 border-dashed border-black hidden"></div>
 
+        <!-- INS 貼文風格戰績卡片 -->
+        <div class="max-w-md mx-auto mosaic-card-sm text-left overflow-hidden">
+          <div class="px-4 py-2.5 border-b-2 border-black flex items-center justify-between bg-white">
+            <div class="flex items-center gap-2">
+              <div class="w-6 h-6 rounded-full bg-black text-white flex items-center justify-center font-black text-[10px]">拆</div>
+              <span class="text-xs font-black">@拆猜ㄘㄞ • 本局戰績卡</span>
+            </div>
+            <span id="podiumRoomTag" class="font-mono-tech text-[11px] font-bold">#ROOM</span>
+          </div>
+          <div id="podiumInsSummary" class="p-4 bg-[#f0f0f0] text-xs space-y-1.5 font-bold"></div>
+          <div class="px-4 py-2 bg-white border-t-2 border-black flex items-center justify-between text-[11px] font-mono-tech text-[#4a4a4a]">
+            <span>#拆猜ㄘㄞ #前三名頒獎台</span>
+            <button onclick="copyBattleReport()" class="font-black text-black underline">複製戰績</button>
+          </div>
+        </div>
+
         <!-- 底部按鈕 -->
-        <div class="flex flex-wrap items-center justify-center gap-3 pt-4">
-          <button id="playAgainBtn" onclick="playAgain()" class="mosaic-btn mosaic-btn-dark px-6 py-3 text-sm sm:text-base font-black">
-            ↻ 再玩一局
-          </button>
-          <button onclick="leaveRoom()" class="mosaic-btn mosaic-btn-light px-6 py-3 text-sm sm:text-base font-black">
-            返回大廳
-          </button>
+        <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+          <button onclick="playAgain()" class="mosaic-btn mosaic-btn-dark px-6 py-3 text-sm sm:text-base font-black">↻ 再玩一局</button>
+          <button onclick="leaveRoom()" class="mosaic-btn mosaic-btn-light px-6 py-3 text-sm sm:text-base font-black">返回大廳</button>
         </div>
       </div>
     </section>
 
   </main>
 
-  <!-- 房主設置彈窗（房間內使用） -->
+  <!-- 房主控制中心彈窗（支援房間內設定與接管房主權限） -->
   <div id="hostModal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-[2px] flex items-center justify-center p-4">
     <div class="mosaic-card w-full max-w-md p-5 space-y-4 max-h-[90vh] overflow-y-auto animate-pop">
       <div class="flex items-center justify-between border-b-2 border-black pb-3">
-        <h3 class="text-lg font-black">房主模式設置</h3>
+        <h3 class="text-lg font-black flex items-center gap-2">👑 房主模式控制中心</h3>
         <button onclick="closeHostModal()" class="w-8 h-8 border-2 border-black rounded-lg font-black hover:bg-[#f0f0f0]">✕</button>
       </div>
-      <div id="modalHostContent" class="space-y-4 text-sm">
-        <p class="text-xs text-[#4a4a4a]">你可以在這裡快速切換題目分類、回合數、限時與複雜度，變更將即時同步給房間內所有玩家。</p>
+
+      <!-- 若非房主，提供接管房主權限按鈕 -->
+      <div id="takeoverBanner" class="hidden p-3 rounded-lg border-2 border-black bg-[#f0f0f0] space-y-2">
+        <p class="text-xs font-bold">你目前不是房主（僅可檢視設定）。若需要協助控場，可點擊下方接管房主權限：</p>
+        <button onclick="takeoverHost()" class="w-full mosaic-btn mosaic-btn-dark py-2 text-xs font-black">👑 切換並接管房主權限</button>
+      </div>
+
+      <div id="modalHostFields" class="space-y-3.5 text-sm">
         <div>
-          <label class="block text-xs font-black mb-1">題目分類</label>
-          <select id="modalCat" class="w-full px-3 py-2 border-2 border-black rounded-lg font-bold">
+          <label class="block text-xs font-black mb-1">題庫分類</label>
+          <select id="modalCat" class="w-full px-3 py-2 border-2 border-black rounded-lg font-bold bg-white">
             <option value="all">全部混合</option>
+            <option value="idiom">📜 詞語</option>
             <option value="cartoon">📺 卡通</option>
             <option value="song">🎵 歌曲</option>
-            <option value="idiom">📜 詞語</option>
+            <option value="custom">✨ 僅自訂題目</option>
           </select>
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-black mb-1">回合數</label>
-            <select id="modalRounds" class="w-full px-3 py-2 border-2 border-black rounded-lg font-mono-tech font-bold">
+            <select id="modalRounds" class="w-full px-3 py-2 border-2 border-black rounded-lg font-mono-tech font-bold bg-white">
               <option value="3">3 回合</option>
               <option value="5">5 回合</option>
               <option value="8">8 回合</option>
@@ -753,260 +754,233 @@
             </select>
           </div>
           <div>
-            <label class="block text-xs font-black mb-1">每回合限時</label>
-            <select id="modalTime" class="w-full px-3 py-2 border-2 border-black rounded-lg font-mono-tech font-bold">
+            <label class="block text-xs font-black mb-1">每回合時間</label>
+            <select id="modalTime" class="w-full px-3 py-2 border-2 border-black rounded-lg font-mono-tech font-bold bg-white">
               <option value="30">30 秒</option>
               <option value="45">45 秒</option>
               <option value="60">60 秒</option>
+              <option value="90">90 秒</option>
             </select>
           </div>
         </div>
         <div>
-          <label class="block text-xs font-black mb-1">打亂複雜度</label>
-          <select id="modalDiff" class="w-full px-3 py-2 border-2 border-black rounded-lg font-bold">
-            <option value="normal">一般（±35°）</option>
-            <option value="hard">困難（±75°）</option>
-            <option value="hell">地獄（±135° 極度散亂）</option>
+          <label class="block text-xs font-black mb-1">拆解混亂度</label>
+          <select id="modalDiff" class="w-full px-3 py-2 border-2 border-black rounded-lg font-bold bg-white">
+            <option value="standard">標準打散（±40° 隨機散落）</option>
+            <option value="chaos">極難混亂（±110° + 格子干擾）</option>
           </select>
         </div>
         <div class="flex justify-end gap-2 pt-2">
-          <button onclick="closeHostModal()" class="mosaic-btn mosaic-btn-light px-4 py-2 text-xs font-bold">取消</button>
-          <button onclick="saveHostModalSettings()" class="mosaic-btn mosaic-btn-dark px-4 py-2 text-xs font-black">儲存並同步</button>
+          <button onclick="closeHostModal()" class="mosaic-btn mosaic-btn-light px-4 py-2 text-xs font-bold">關閉</button>
+          <button id="modalSaveBtn" onclick="saveHostModalSettings()" class="mosaic-btn mosaic-btn-dark px-4 py-2 text-xs font-black">儲存並同步</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Firebase & 遊戲核心邏輯 -->
+  <!-- Firebase 與遊戲核心邏輯 -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-    // ==================== 內建精選 24 題文字拆解題庫 ====================
-    // 每個字皆拆解為細碎、不直觀的筆畫與部首零件
+    // ==================== 30 題極致細碎文字拆解題庫 ====================
     const BUILTIN_QUESTIONS = [
-      // 卡通 (8題)
-      {
-        answer: "火影忍者", category: "cartoon", categoryLabel: "卡通",
-        breakdown: [
-          { ch: "火", parts: ["丿", "丶", "人"] },
-          { ch: "影", parts: ["日", "亠", "口", "小", "彡"] },
-          { ch: "忍", parts: ["𠃌", "丿", "丶", "丶", "乚", "丶", "丶"] },
-          { ch: "者", parts: ["土", "丿", "日"] }
-        ]
-      },
-      {
-        answer: "海綿寶寶", category: "cartoon", categoryLabel: "卡通",
-        breakdown: [
-          { ch: "海", parts: ["氵", "丿", "一", "毋"] },
-          { ch: "綿", parts: ["糹", "白", "巾"] },
-          { ch: "寶", parts: ["宀", "王", "缶", "貝"] },
-          { ch: "寶", parts: ["宀", "王", "缶", "目", "八"] }
-        ]
-      },
-      {
-        answer: "蠟筆小新", category: "cartoon", categoryLabel: "卡通",
-        breakdown: [
-          { ch: "蠟", parts: ["虫", "巛", "田", "乚", "乂"] },
-          { ch: "筆", parts: ["竹", "肀", "一"] },
-          { ch: "小", parts: ["亅", "八"] },
-          { ch: "新", parts: ["立", "木", "斤"] }
-        ]
-      },
-      {
-        answer: "名偵探柯南", category: "cartoon", categoryLabel: "卡通",
-        breakdown: [
-          { ch: "名", parts: ["夕", "口"] },
-          { ch: "偵", parts: ["亻", "卜", "目", "八"] },
-          { ch: "探", parts: ["扌", "冖", "八", "木"] },
-          { ch: "柯", parts: ["木", "一", "口", "亅"] },
-          { ch: "南", parts: ["十", "冂", "丷", "干"] }
-        ]
-      },
-      {
-        answer: "櫻桃小丸子", category: "cartoon", categoryLabel: "卡通",
-        breakdown: [
-          { ch: "櫻", parts: ["木", "貝", "貝", "女"] },
-          { ch: "桃", parts: ["木", "儿", "冫", "丶"] },
-          { ch: "小", parts: ["亅", "八"] },
-          { ch: "丸", parts: ["九", "丶"] },
-          { ch: "子", parts: ["了", "一"] }
-        ]
-      },
-      {
-        answer: "鬼滅之刃", category: "cartoon", categoryLabel: "卡通",
-        breakdown: [
-          { ch: "鬼", parts: ["丿", "田", "儿", "厶"] },
-          { ch: "滅", parts: ["氵", "厂", "戈", "丿", "丶", "人"] },
-          { ch: "之", parts: ["丶", "フ", "乀"] },
-          { ch: "刃", parts: ["𠃌", "丿", "丶"] }
-        ]
-      },
-      {
-        answer: "進擊的巨人", category: "cartoon", categoryLabel: "卡通",
-        breakdown: [
-          { ch: "進", parts: ["辶", "亻", "丶", "三", "丨"] },
-          { ch: "擊", parts: ["車", "几", "又", "手"] },
-          { ch: "的", parts: ["白", "勹", "丶"] },
-          { ch: "巨", parts: ["匚", "コ"] },
-          { ch: "人", parts: ["丿", "乀"] }
-        ]
-      },
-      {
-        answer: "哆啦A夢", category: "cartoon", categoryLabel: "卡通",
-        breakdown: [
-          { ch: "哆", parts: ["口", "夕", "夕"] },
-          { ch: "啦", parts: ["口", "扌", "立"] },
-          { ch: "A", parts: ["丿", "乀", "一"] },
-          { ch: "夢", parts: ["艹", "罒", "冖", "夕"] }
-        ]
-      },
+      // 詞語 (10題)
+      { answer: "火樹銀花", category: "idiom", categoryLabel: "詞語", breakdown: [
+        { ch: "火", parts: ["丿", "丶", "人"] },
+        { ch: "樹", parts: ["木", "士", "口", "丷", "一", "寸"] },
+        { ch: "銀", parts: ["金", "艮"] },
+        { ch: "花", parts: ["艹", "亻", "匕"] }
+      ]},
+      { answer: "畫蛇添足", category: "idiom", categoryLabel: "詞語", breakdown: [
+        { ch: "畫", parts: ["肀", "田", "一"] },
+        { ch: "蛇", parts: ["虫", "宀", "匕"] },
+        { ch: "添", parts: ["丶", "丶", "㇀", "夭", "小", "丶"] },
+        { ch: "足", parts: ["口", "止"] }
+      ]},
+      { answer: "狐假虎威", category: "idiom", categoryLabel: "詞語", breakdown: [
+        { ch: "狐", parts: ["犭", "厂", "丿", "厶", "乀"] },
+        { ch: "假", parts: ["亻", "コ", "二", "又"] },
+        { ch: "虎", parts: ["虍", "儿"] },
+        { ch: "威", parts: ["厂", "一", "女", "戈"] }
+      ]},
+      { answer: "冰山一角", category: "idiom", categoryLabel: "詞語", breakdown: [
+        { ch: "冰", parts: ["冫", "亅", "フ", "丿", "乀"] },
+        { ch: "山", parts: ["丨", "∟", "丨"] },
+        { ch: "一", parts: ["一"] },
+        { ch: "角", parts: ["⺈", "用"] }
+      ]},
+      { answer: "馬馬虎虎", category: "idiom", categoryLabel: "詞語", breakdown: [
+        { ch: "馬", parts: ["灬", "𠃌", "三", "丨"] },
+        { ch: "馬", parts: ["灬", "𠃌", "三", "丨"] },
+        { ch: "虎", parts: ["虍", "儿"] },
+        { ch: "虎", parts: ["虍", "儿"] }
+      ]},
+      { answer: "心花怒放", category: "idiom", categoryLabel: "詞語", breakdown: [
+        { ch: "心", parts: ["丶", "乚", "丶", "丶"] },
+        { ch: "花", parts: ["艹", "亻", "匕"] },
+        { ch: "怒", parts: ["女", "又", "丶", "乚", "丶"] },
+        { ch: "放", parts: ["方", "攵"] }
+      ]},
+      { answer: "水落石出", category: "idiom", categoryLabel: "詞語", breakdown: [
+        { ch: "水", parts: ["亅", "フ", "丿", "乀"] },
+        { ch: "落", parts: ["艹", "丶", "丶", "㇀", "夂", "口"] },
+        { ch: "石", parts: ["厂", "口"] },
+        { ch: "出", parts: ["山", "山"] }
+      ]},
+      { answer: "晴天霹靂", category: "idiom", categoryLabel: "詞語", breakdown: [
+        { ch: "晴", parts: ["日", "丰", "月"] },
+        { ch: "天", parts: ["一", "一", "丿", "乀"] },
+        { ch: "霹", parts: ["雨", "尸", "口", "立", "十"] },
+        { ch: "靂", parts: ["雨", "厂", "禾", "禾", "止"] }
+      ]},
+      { answer: "對牛彈琴", category: "idiom", categoryLabel: "詞語", breakdown: [
+        { ch: "對", parts: ["業", "寸"] },
+        { ch: "牛", parts: ["丿", "二", "丨"] },
+        { ch: "彈", parts: ["弓", "口", "口", "田", "十"] },
+        { ch: "琴", parts: ["王", "王", "今"] }
+      ]},
+      { answer: "雪中送炭", category: "idiom", categoryLabel: "詞語", breakdown: [
+        { ch: "雪", parts: ["雨", "彐"] },
+        { ch: "中", parts: ["口", "丨"] },
+        { ch: "送", parts: ["辶", "丷", "天"] },
+        { ch: "炭", parts: ["山", "厂", "丿", "丶", "人"] }
+      ]},
 
-      // 歌曲 (8題)
-      {
-        answer: "告白氣球", category: "song", categoryLabel: "歌曲",
-        breakdown: [
-          { ch: "告", parts: ["牛", "口"] },
-          { ch: "白", parts: ["丿", "日"] },
-          { ch: "氣", parts: ["气", "米"] },
-          { ch: "球", parts: ["王", "一", "亅", "冫", "丿", "乀", "丶"] }
-        ]
-      },
-      {
-        answer: "晴天", category: "song", categoryLabel: "歌曲",
-        breakdown: [
-          { ch: "晴", parts: ["日", "丰", "月"] },
-          { ch: "天", parts: ["一", "一", "丿", "乀"] }
-        ]
-      },
-      {
-        answer: "稻香", category: "song", categoryLabel: "歌曲",
-        breakdown: [
-          { ch: "稻", parts: ["禾", "爫", "臼"] },
-          { ch: "香", parts: ["禾", "日"] }
-        ]
-      },
-      {
-        answer: "小幸運", category: "song", categoryLabel: "歌曲",
-        breakdown: [
-          { ch: "小", parts: ["亅", "八"] },
-          { ch: "幸", parts: ["土", "丷", "干"] },
-          { ch: "運", parts: ["辶", "冖", "車"] }
-        ]
-      },
-      {
-        answer: "青花瓷", category: "song", categoryLabel: "歌曲",
-        breakdown: [
-          { ch: "青", parts: ["丰", "月"] },
-          { ch: "花", parts: ["艹", "亻", "匕"] },
-          { ch: "瓷", parts: ["冫", "欠", "瓦"] }
-        ]
-      },
-      {
-        answer: "孤勇者", category: "song", categoryLabel: "歌曲",
-        breakdown: [
-          { ch: "孤", parts: ["子", "厂", "丿", "厶", "乀"] },
-          { ch: "勇", parts: ["マ", "用", "力"] },
-          { ch: "者", parts: ["土", "丿", "日"] }
-        ]
-      },
-      {
-        answer: "月亮代表我的心", category: "song", categoryLabel: "歌曲",
-        breakdown: [
-          { ch: "月", parts: ["丿", "𠃌", "二"] },
-          { ch: "亮", parts: ["亠", "口", "冖", "几"] },
-          { ch: "代", parts: ["亻", "弋"] },
-          { ch: "表", parts: ["丰", "衣"] },
-          { ch: "我", parts: ["丿", "扌", "戈"] },
-          { ch: "的", parts: ["白", "勹", "丶"] },
-          { ch: "心", parts: ["丶", "乚", "丶", "丶"] }
-        ]
-      },
-      {
-        answer: "十年", category: "song", categoryLabel: "歌曲",
-        breakdown: [
-          { ch: "十", parts: ["一", "丨"] },
-          { ch: "年", parts: ["丿", "一", "一", "丨", "丨", "一"] }
-        ]
-      },
+      // 卡通 (10題)
+      { answer: "蠟筆小新", category: "cartoon", categoryLabel: "卡通", breakdown: [
+        { ch: "蠟", parts: ["虫", "巛", "田", "乚", "乂"] },
+        { ch: "筆", parts: ["竹", "肀", "一"] },
+        { ch: "小", parts: ["亅", "八"] },
+        { ch: "新", parts: ["立", "木", "斤"] }
+      ]},
+      { answer: "哆啦A夢", category: "cartoon", categoryLabel: "卡通", breakdown: [
+        { ch: "哆", parts: ["口", "夕", "夕"] },
+        { ch: "啦", parts: ["口", "扌", "立"] },
+        { ch: "A", parts: ["丿", "乀", "一"] },
+        { ch: "夢", parts: ["艹", "罒", "冖", "夕"] }
+      ]},
+      { answer: "海綿寶寶", category: "cartoon", categoryLabel: "卡通", breakdown: [
+        { ch: "海", parts: ["丶", "丶", "㇀", "丿", "一", "毋"] },
+        { ch: "綿", parts: ["糹", "白", "巾"] },
+        { ch: "寶", parts: ["宀", "王", "缶", "貝"] },
+        { ch: "寶", parts: ["宀", "王", "缶", "目", "八"] }
+      ]},
+      { answer: "名偵探柯南", category: "cartoon", categoryLabel: "卡通", breakdown: [
+        { ch: "名", parts: ["夕", "口"] },
+        { ch: "偵", parts: ["亻", "卜", "目", "八"] },
+        { ch: "探", parts: ["扌", "冖", "八", "木"] },
+        { ch: "柯", parts: ["木", "一", "口", "亅"] },
+        { ch: "南", parts: ["十", "冂", "丷", "干"] }
+      ]},
+      { answer: "鬼滅之刃", category: "cartoon", categoryLabel: "卡通", breakdown: [
+        { ch: "鬼", parts: ["丿", "田", "儿", "厶"] },
+        { ch: "滅", parts: ["丶", "丶", "㇀", "厂", "戈", "丿", "丶", "人"] },
+        { ch: "之", parts: ["丶", "フ", "乀"] },
+        { ch: "刃", parts: ["𠃌", "丿", "丶"] }
+      ]},
+      { answer: "櫻桃小丸子", category: "cartoon", categoryLabel: "卡通", breakdown: [
+        { ch: "櫻", parts: ["木", "貝", "貝", "女"] },
+        { ch: "桃", parts: ["木", "儿", "冫", "丶"] },
+        { ch: "小", parts: ["亅", "八"] },
+        { ch: "丸", parts: ["九", "丶"] },
+        { ch: "子", parts: ["了", "一"] }
+      ]},
+      { answer: "火影忍者", category: "cartoon", categoryLabel: "卡通", breakdown: [
+        { ch: "火", parts: ["丿", "丶", "人"] },
+        { ch: "影", parts: ["日", "亠", "口", "小", "彡"] },
+        { ch: "忍", parts: ["𠃌", "丿", "丶", "丶", "乚", "丶", "丶"] },
+        { ch: "者", parts: ["土", "丿", "日"] }
+      ]},
+      { answer: "進擊的巨人", category: "cartoon", categoryLabel: "卡通", breakdown: [
+        { ch: "進", parts: ["辶", "亻", "丶", "三", "丨"] },
+        { ch: "擊", parts: ["車", "几", "又", "手"] },
+        { ch: "的", parts: ["白", "勹", "丶"] },
+        { ch: "巨", parts: ["匚", "コ"] },
+        { ch: "人", parts: ["丿", "乀"] }
+      ]},
+      { answer: "寶可夢", category: "cartoon", categoryLabel: "卡通", breakdown: [
+        { ch: "寶", parts: ["宀", "王", "缶", "貝"] },
+        { ch: "可", parts: ["一", "口", "亅"] },
+        { ch: "夢", parts: ["艹", "罒", "冖", "夕"] }
+      ]},
+      { answer: "烏龍派出所", category: "cartoon", categoryLabel: "卡通", breakdown: [
+        { ch: "烏", parts: ["丿", "𠃌", "一", "灬"] },
+        { ch: "龍", parts: ["立", "月", "匕", "三", "乚"] },
+        { ch: "派", parts: ["氵", "厂", "氏"] },
+        { ch: "出", parts: ["山", "山"] },
+        { ch: "所", parts: ["戶", "斤"] }
+      ]},
 
-      // 詞語 (8題)
-      {
-        answer: "心花怒放", category: "idiom", categoryLabel: "詞語",
-        breakdown: [
-          { ch: "心", parts: ["丶", "乚", "丶", "丶"] },
-          { ch: "花", parts: ["艹", "亻", "匕"] },
-          { ch: "怒", parts: ["女", "又", "丶", "乚", "丶"] },
-          { ch: "放", parts: ["方", "攵"] }
-        ]
-      },
-      {
-        answer: "畫蛇添足", category: "idiom", categoryLabel: "詞語",
-        breakdown: [
-          { ch: "畫", parts: ["肀", "田", "一"] },
-          { ch: "蛇", parts: ["虫", "宀", "匕"] },
-          { ch: "添", parts: ["氵", "夭", "小", "丶"] },
-          { ch: "足", parts: ["口", "止"] }
-        ]
-      },
-      {
-        answer: "一舉兩得", category: "idiom", categoryLabel: "詞語",
-        breakdown: [
-          { ch: "一", parts: ["一"] },
-          { ch: "舉", parts: ["臼", "八", "手"] },
-          { ch: "兩", parts: ["一", "冂", "丨", "入", "入"] },
-          { ch: "得", parts: ["彳", "日", "一", "寸"] }
-        ]
-      },
-      {
-        answer: "守株待兔", category: "idiom", categoryLabel: "詞語",
-        breakdown: [
-          { ch: "守", parts: ["宀", "寸"] },
-          { ch: "株", parts: ["木", "丿", "二", "木"] },
-          { ch: "待", parts: ["彳", "土", "寸"] },
-          { ch: "兔", parts: ["⺈", "口", "儿", "丶"] }
-        ]
-      },
-      {
-        answer: "馬到成功", category: "idiom", categoryLabel: "詞語",
-        breakdown: [
-          { ch: "馬", parts: ["灬", "𠃌", "三", "丨"] },
-          { ch: "到", parts: ["至", "刂"] },
-          { ch: "成", parts: ["厂", "𠃌", "戈"] },
-          { ch: "功", parts: ["工", "力"] }
-        ]
-      },
-      {
-        answer: "天馬行空", category: "idiom", categoryLabel: "詞語",
-        breakdown: [
-          { ch: "天", parts: ["一", "大"] },
-          { ch: "馬", parts: ["灬", "𠃌", "三", "丨"] },
-          { ch: "行", parts: ["彳", "亍"] },
-          { ch: "空", parts: ["穴", "工"] }
-        ]
-      },
-      {
-        answer: "水落石出", category: "idiom", categoryLabel: "詞語",
-        breakdown: [
-          { ch: "水", parts: ["亅", "フ", "丿", "乀"] },
-          { ch: "落", parts: ["艹", "氵", "夂", "口"] },
-          { ch: "石", parts: ["厂", "口"] },
-          { ch: "出", parts: ["山", "山"] }
-        ]
-      },
-      {
-        answer: "井底之蛙", category: "idiom", categoryLabel: "詞語",
-        breakdown: [
-          { ch: "井", parts: ["二", "丿", "丨"] },
-          { ch: "底", parts: ["广", "氏", "丶"] },
-          { ch: "之", parts: ["丶", "フ", "乀"] },
-          { ch: "蛙", parts: ["虫", "土", "土"] }
-        ]
-      }
+      // 歌曲 (10題)
+      { answer: "稻香", category: "song", categoryLabel: "歌曲", breakdown: [
+        { ch: "稻", parts: ["禾", "爫", "臼"] },
+        { ch: "香", parts: ["禾", "日"] }
+      ]},
+      { answer: "告白氣球", category: "song", categoryLabel: "歌曲", breakdown: [
+        { ch: "告", parts: ["牛", "口"] },
+        { ch: "白", parts: ["丿", "日"] },
+        { ch: "氣", parts: ["气", "米"] },
+        { ch: "球", parts: ["王", "一", "亅", "冫", "丿", "乀", "丶"] }
+      ]},
+      { answer: "小幸運", category: "song", categoryLabel: "歌曲", breakdown: [
+        { ch: "小", parts: ["亅", "八"] },
+        { ch: "幸", parts: ["土", "丷", "干"] },
+        { ch: "運", parts: ["辶", "冖", "車"] }
+      ]},
+      { answer: "晴天", category: "song", categoryLabel: "歌曲", breakdown: [
+        { ch: "晴", parts: ["日", "丰", "月"] },
+        { ch: "天", parts: ["一", "一", "丿", "乀"] }
+      ]},
+      { answer: "十年", category: "song", categoryLabel: "歌曲", breakdown: [
+        { ch: "十", parts: ["一", "丨"] },
+        { ch: "年", parts: ["丿", "一", "一", "丨", "丨", "一"] }
+      ]},
+      { answer: "聽媽媽的話", category: "song", categoryLabel: "歌曲", breakdown: [
+        { ch: "聽", parts: ["耳", "王", "十", "罒", "心"] },
+        { ch: "媽", parts: ["女", "馬"] },
+        { ch: "媽", parts: ["女", "灬", "𠃌", "三"] },
+        { ch: "的", parts: ["白", "勹", "丶"] },
+        { ch: "話", parts: ["言", "千", "口"] }
+      ]},
+      { answer: "孤勇者", category: "song", categoryLabel: "歌曲", breakdown: [
+        { ch: "孤", parts: ["子", "厂", "丿", "厶", "乀"] },
+        { ch: "勇", parts: ["マ", "用", "力"] },
+        { ch: "者", parts: ["土", "丿", "日"] }
+      ]},
+      { answer: "紅豆", category: "song", categoryLabel: "歌曲", breakdown: [
+        { ch: "紅", parts: ["糹", "工"] },
+        { ch: "豆", parts: ["一", "口", "丷", "一"] }
+      ]},
+      { answer: "突然好想你", category: "song", categoryLabel: "歌曲", breakdown: [
+        { ch: "突", parts: ["穴", "大", "丶"] },
+        { ch: "然", parts: ["夕", "犬", "灬"] },
+        { ch: "好", parts: ["女", "子"] },
+        { ch: "想", parts: ["木", "目", "心"] },
+        { ch: "你", parts: ["亻", "⺈", "小"] }
+      ]},
+      { answer: "月亮代表我的心", category: "song", categoryLabel: "歌曲", breakdown: [
+        { ch: "月", parts: ["丿", "𠃌", "二"] },
+        { ch: "亮", parts: ["亠", "口", "冖", "几"] },
+        { ch: "代", parts: ["亻", "弋"] },
+        { ch: "表", parts: ["丰", "衣"] },
+        { ch: "我", parts: ["丿", "扌", "戈"] },
+        { ch: "的", parts: ["白", "勹", "丶"] },
+        { ch: "心", parts: ["丶", "乚", "丶", "丶"] }
+      ]}
     ];
 
-    // 黑白像素/INS 風格頭像
+    // 自動拆解字典（供房主自訂題目留空拆解時使用）
+    const AUTO_DECOMP_MAP = {
+      "火": ["丿", "丶", "人"], "明": ["丨", "𠃍", "一", "一", "丿", "𠃌", "一", "一"],
+      "好": ["女", "子"], "花": ["艹", "亻", "匕"], "天": ["一", "一", "丿", "乀"],
+      "心": ["丶", "乚", "丶", "丶"], "水": ["亅", "フ", "丿", "乀"], "山": ["丨", "∟", "丨"],
+      "人": ["丿", "乀"], "大": ["一", "丿", "乀"], "小": ["亅", "八"], "月": ["丿", "𠃌", "二"],
+      "日": ["丨", "𠃍", "一", "一"], "木": ["一", "丨", "丿", "乀"], "林": ["木", "木"],
+      "星": ["日", "生"], "海": ["丶", "丶", "㇀", "丿", "一", "毋"], "愛": ["爫", "冖", "心", "夂"]
+    };
+
     const AVATARS = ["🕶️", "📷", "♟️", "🐼", "🎱", "🎲", "⚡", "👾"];
 
     // ==================== 全域狀態 ====================
@@ -1014,13 +988,14 @@
     let auth = null;
     let currentUser = null;
     let isFirebaseReady = false;
-    const appId = typeof __app_id !== "undefined" ? __app_id : "chai-cai-mosaic-v1";
+    const appId = typeof __app_id !== "undefined" ? __app_id : "chai-cai-mosaic-v2";
 
     let state = {
       nickname: "",
       avatar: AVATARS[0],
       hostMode: false,
       soundEnabled: true,
+      bookmarked: false,
       roomCode: null,
       roomData: null,
       unsubRoom: null,
@@ -1029,12 +1004,12 @@
         category: "all",
         rounds: 5,
         roundTime: 45,
-        difficulty: "hard",
+        difficulty: "standard",
         customQuestions: []
       }
     };
 
-    // ==================== 音效引擎 (Tone.js) ====================
+    // ==================== 音效引擎 ====================
     let synth = null;
     function playSfx(type) {
       if (!state.soundEnabled) return;
@@ -1051,9 +1026,7 @@
           synth.triggerAttackRelease("G5", "8n", now + 0.3, 0.22);
           synth.triggerAttackRelease("C6", "2n", now + 0.45, 0.25);
         }
-      } catch (e) {
-        // 忽略瀏覽器音訊自動播放限制
-      }
+      } catch (e) {}
     }
 
     // ==================== Toast 通知（取代 alert） ====================
@@ -1072,7 +1045,7 @@
       }, 2800);
     }
 
-    // ==================== Firebase 初始化（嚴格遵守 3 條規則） ====================
+    // ==================== Firebase 初始化（遵守 3 條規則） ====================
     async function initFirebase() {
       const dot = document.getElementById("connDot");
       const text = document.getElementById("connText");
@@ -1085,7 +1058,6 @@
         auth = getAuth(app);
         db = getFirestore(app);
 
-        // RULE 3: 先驗證再進行任何 Firestore 操作
         if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
           await signInWithCustomToken(auth, __initial_auth_token);
         } else {
@@ -1097,20 +1069,18 @@
         dot.className = "w-2.5 h-2.5 rounded-full bg-black";
         text.textContent = "多人連線就緒";
       } catch (err) {
-        // 若環境未注入 Firebase，仍提供完整單機體驗模式
         isFirebaseReady = false;
         currentUser = { uid: "local_" + Math.random().toString(36).slice(2, 10) };
         dot.className = "w-2.5 h-2.5 rounded-full bg-[#888]";
-        text.textContent = "單機體驗模式";
+        text.textContent = "本機預覽模式";
       }
     }
 
-    // ==================== 房間路徑工具（嚴格遵守 RULE 1） ====================
     function getRoomDocRef(code) {
       return doc(db, "artifacts", appId, "public", "data", "rooms", code);
     }
 
-    // ==================== 初始化 UI ====================
+    // ==================== 初始化大廳 UI ====================
     function initLobbyUI() {
       const picker = document.getElementById("avatarPicker");
       picker.innerHTML = "";
@@ -1132,16 +1102,15 @@
         picker.appendChild(btn);
       });
 
-      // 檢查網址是否帶有 ?room=XXXXXX
       const params = new URLSearchParams(window.location.search);
       const roomParam = params.get("room");
       if (roomParam) {
-        document.getElementById("joinCodeInput").value = roomParam.toUpperCase().slice(0, 6);
-        showToast(`已自動填入邀請房號：${roomParam.toUpperCase()}`);
+        document.getElementById("joinCodeInput").value = roomParam.toUpperCase().slice(0, 5);
+        showToast(`已自動填入邀請房號：${roomParam.toUpperCase().slice(0, 5)}`);
       }
     }
 
-    // ==================== 房主模式切換與設定 ====================
+    // ==================== 房主模式與設定 ====================
     window.toggleHostMode = function () {
       state.hostMode = !state.hostMode;
       playSfx("click");
@@ -1152,9 +1121,9 @@
         toggle.classList.add("active");
         badge.textContent = "ON";
         badge.className = "px-1.5 py-0.5 text-[10px] rounded bg-black text-white font-mono-tech";
-        status.textContent = "房主模式已開啟";
+        status.textContent = "房主模式 ON";
         status.className = "text-xs font-mono-tech px-2 py-0.5 rounded border border-black bg-black text-white";
-        showToast("已開啟房主模式！可自訂題庫與地獄難度");
+        showToast("已開啟房主模式！可自訂分類、混亂度與題庫");
       } else {
         toggle.classList.remove("active");
         badge.textContent = "OFF";
@@ -1164,13 +1133,55 @@
       }
     };
 
-    window.toggleHostModePanel = function () {
-      if (state.roomCode && state.roomData && state.roomData.hostId === currentUser?.uid) {
-        openHostSettingsModal();
+    window.openHostControlCenter = function () {
+      playSfx("click");
+      if (state.roomCode && state.roomData) {
+        const isHost = state.roomData.hostId === currentUser?.uid;
+        const s = state.roomData.settings;
+        document.getElementById("modalCat").value = s.category;
+        document.getElementById("modalRounds").value = String(s.rounds);
+        document.getElementById("modalTime").value = String(s.roundTime);
+        document.getElementById("modalDiff").value = s.difficulty;
+
+        document.getElementById("takeoverBanner").classList.toggle("hidden", isHost);
+        document.getElementById("modalSaveBtn").classList.toggle("hidden", !isHost);
+        ["modalCat", "modalRounds", "modalTime", "modalDiff"].forEach(id => {
+          document.getElementById(id).disabled = !isHost;
+        });
+        document.getElementById("hostModal").classList.remove("hidden");
       } else {
         toggleHostMode();
         document.getElementById("lobbyHostSettingsCard")?.scrollIntoView({ behavior: "smooth", block: "center" });
       }
+    };
+
+    window.closeHostModal = function () {
+      document.getElementById("hostModal").classList.add("hidden");
+    };
+
+    window.takeoverHost = async function () {
+      if (!state.roomData || !currentUser) return;
+      const players = { ...state.roomData.players };
+      Object.keys(players).forEach(uid => {
+        players[uid] = { ...players[uid], isHost: uid === currentUser.uid };
+      });
+      await syncRoomUpdate({ hostId: currentUser.uid, players });
+      closeHostModal();
+      showToast("你已成功接管房主權限 👑");
+    };
+
+    window.saveHostModalSettings = async function () {
+      if (!state.roomData) return;
+      const newSettings = {
+        ...state.roomData.settings,
+        category: document.getElementById("modalCat").value,
+        rounds: Number(document.getElementById("modalRounds").value),
+        roundTime: Number(document.getElementById("modalTime").value),
+        difficulty: document.getElementById("modalDiff").value
+      };
+      await syncRoomUpdate({ settings: newSettings });
+      closeHostModal();
+      showToast("房主設定已同步給所有玩家！");
     };
 
     window.setSetting = function (key, value) {
@@ -1180,7 +1191,8 @@
       if (key === "category") {
         document.querySelectorAll(".cat-btn").forEach(b => {
           const active = b.dataset.cat === value;
-          b.className = `cat-btn mosaic-btn ${active ? "mosaic-btn-dark" : "mosaic-btn-light"} py-2 text-xs font-bold`;
+          const spanClass = b.dataset.cat === "custom" ? "col-span-2" : "";
+          b.className = `cat-btn ${spanClass} mosaic-btn ${active ? "mosaic-btn-dark" : "mosaic-btn-light"} py-2 text-xs font-bold`;
         });
       }
       if (key === "difficulty") {
@@ -1188,34 +1200,49 @@
           const active = b.dataset.diff === value;
           b.className = `diff-btn mosaic-btn ${active ? "mosaic-btn-dark" : "mosaic-btn-light"} py-2 text-xs font-bold`;
         });
-        const descMap = {
-          normal: "一般：零件輕微旋轉（±35°），適合輕鬆暖身。",
-          hard: "困難：零件大幅旋轉（±75°）、大小交錯散落。",
-          hell: "地獄：零件極端旋轉（±135°）、高度密集散落，考驗眼力極限！"
-        };
-        document.getElementById("diffDesc").textContent = descMap[value];
+        document.getElementById("diffDesc").textContent = value === "chaos"
+          ? "極難混亂：大幅度旋轉（±110°）、字體大小劇烈反差，並加入馬賽克格子干擾！"
+          : "標準打散：零件隨機散落、旋轉（±40°）與大小變化。";
       }
     };
+
+    // 自動拆解輔助（若房主未填寫拆解零件）
+    function autoDecomposeWord(word) {
+      const breakdown = [];
+      for (const ch of word) {
+        if (AUTO_DECOMP_MAP[ch]) {
+          breakdown.push({ ch, parts: AUTO_DECOMP_MAP[ch] });
+        } else {
+          // 若字典無收錄，拆成基本視覺筆畫零件 + 提示符號
+          breakdown.push({ ch, parts: ["一", "丨", "丿", "丶", ch] });
+        }
+      }
+      return breakdown;
+    }
 
     window.addCustomQuestion = function () {
       const ans = document.getElementById("customAnswer").value.trim();
       const catLabel = document.getElementById("customCat").value;
       const partsRaw = document.getElementById("customParts").value.trim();
-      if (!ans || !partsRaw) {
-        showToast("請輸入謎底與拆解零件（用逗號分隔）", false);
+      if (!ans) {
+        showToast("請先輸入題目答案！", false);
         return;
       }
-      const parts = partsRaw.split(/[,，、\s]+/).map(s => s.trim()).filter(Boolean);
-      if (parts.length < 2) {
-        showToast("拆解零件至少需要 2 個喔！", false);
-        return;
+      let breakdown;
+      if (partsRaw) {
+        const parts = partsRaw.split(/[,，、\s]+/).map(s => s.trim()).filter(Boolean);
+        breakdown = [{ ch: ans, parts: parts.length ? parts : [ans] }];
+      } else {
+        breakdown = autoDecomposeWord(ans);
       }
+
       const catMap = { "卡通": "cartoon", "歌曲": "song", "詞語": "idiom" };
       state.localSettings.customQuestions.push({
         answer: ans,
         category: catMap[catLabel] || "idiom",
         categoryLabel: catLabel,
-        breakdown: [{ ch: ans, parts }]
+        isCustom: true,
+        breakdown
       });
       document.getElementById("customAnswer").value = "";
       document.getElementById("customParts").value = "";
@@ -1231,7 +1258,7 @@
       badge.textContent = `${arr.length} 題`;
       list.innerHTML = arr.map((q, i) => `
         <div class="flex items-center justify-between px-2.5 py-1.5 bg-[#f0f0f0] border border-black rounded text-xs">
-          <span class="font-bold truncate">[${q.categoryLabel}] ${q.answer} (${q.breakdown[0].parts.length}零件)</span>
+          <span class="font-bold truncate">[${q.categoryLabel}] ${q.answer}</span>
           <button onclick="removeCustomQuestion(${i})" class="text-[#4a4a4a] hover:text-black font-black ml-2">✕</button>
         </div>
       `).join("");
@@ -1242,7 +1269,7 @@
       renderCustomQuestionsList();
     };
 
-    // ==================== 切換畫面 ====================
+    // ==================== 畫面切換 ====================
     function showView(viewId) {
       ["viewLobby", "viewRoom", "viewGame", "viewPodium"].forEach(id => {
         document.getElementById(id).classList.add("hidden");
@@ -1252,11 +1279,8 @@
     }
 
     window.uiGoHomeConfirm = function () {
-      if (state.roomCode) {
-        leaveRoom();
-      } else {
-        showView("viewLobby");
-      }
+      if (state.roomCode) leaveRoom();
+      else showView("viewLobby");
     };
 
     window.toggleSound = function () {
@@ -1266,7 +1290,7 @@
       if (state.soundEnabled) playSfx("click");
     };
 
-    // ==================== 建立與加入房間 ====================
+    // ==================== 建立與加入 5 碼房間 ====================
     function getPlayerName() {
       const val = document.getElementById("nicknameInput").value.trim();
       return val || `玩家${Math.floor(100 + Math.random() * 900)}`;
@@ -1275,7 +1299,7 @@
     function generateRoomCode() {
       const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
       let code = "";
-      for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      for (let i = 0; i < 5; i++) code += chars[Math.floor(Math.random() * chars.length)];
       return code;
     }
 
@@ -1290,7 +1314,7 @@
       const initialRoom = {
         code,
         hostId: currentUser.uid,
-        status: "waiting", // waiting | playing | reveal | podium
+        status: "waiting",
         settings: JSON.parse(JSON.stringify(state.localSettings)),
         players: {
           [currentUser.uid]: {
@@ -1323,7 +1347,6 @@
           return;
         }
       } else {
-        // 單機體驗模式
         state.roomData = initialRoom;
         renderRoomState();
       }
@@ -1335,11 +1358,11 @@
       if (!currentUser) return;
       const code = document.getElementById("joinCodeInput").value.trim().toUpperCase();
       if (code.length < 4) {
-        showToast("請輸入正確的 6 碼房號", false);
+        showToast("請輸入正確的 5 碼房號", false);
         return;
       }
       if (!isFirebaseReady) {
-        showToast("目前為單機體驗模式，請直接點擊「建立新房間」遊玩！", false);
+        showToast("目前為本機預覽模式，請點擊「建立房間」體驗！", false);
         return;
       }
       playSfx("click");
@@ -1374,9 +1397,8 @@
 
     function subscribeToRoom(code) {
       if (state.unsubRoom) state.unsubRoom();
-      const ref = getRoomDocRef(code);
       state.unsubRoom = onSnapshot(
-        ref,
+        getRoomDocRef(code),
         (snap) => {
           if (!snap.exists()) {
             showToast("房間已關閉", false);
@@ -1405,10 +1427,7 @@
     }
 
     window.leaveRoom = function () {
-      if (state.unsubRoom) {
-        state.unsubRoom();
-        state.unsubRoom = null;
-      }
+      if (state.unsubRoom) { state.unsubRoom(); state.unsubRoom = null; }
       clearInterval(state.timerInterval);
       state.roomCode = null;
       state.roomData = null;
@@ -1416,7 +1435,7 @@
       showView("viewLobby");
     };
 
-    // ==================== 複製房號 / 邀請連結（使用 execCommand） ====================
+    // ==================== 複製工具（execCommand） ====================
     function copyTextFallback(text, successMsg) {
       const ta = document.createElement("textarea");
       ta.value = text;
@@ -1443,10 +1462,16 @@
       if (!state.roomCode) return;
       playSfx("click");
       const url = `${window.location.origin}${window.location.pathname}?room=${state.roomCode}`;
-      copyTextFallback(url, "已複製邀請連結！快傳給朋友吧");
+      copyTextFallback(url, "已複製邀請連結！");
     };
 
-    // ==================== 房間內操作與渲染 ====================
+    window.copyBattleReport = function () {
+      if (!state.roomData) return;
+      const sorted = Object.values(state.roomData.players || {}).sort((a, b) => (b.score || 0) - (a.score || 0));
+      const lines = sorted.slice(0, 3).map((p, i) => `第${i + 1}名：${p.name} (${p.score}分)`);
+      copyTextFallback(`【拆猜ㄘㄞ 戰績】房號 #${state.roomData.code}\n${lines.join("\n")}\n#拆猜ㄘㄞ #黑白馬賽克`, "已複製 INS 戰績文字！");
+    };
+
     window.toggleReady = async function () {
       if (!state.roomData || !currentUser) return;
       playSfx("click");
@@ -1457,32 +1482,11 @@
       await syncRoomUpdate({ players });
     };
 
-    window.openHostSettingsModal = function () {
-      if (!state.roomData) return;
-      const s = state.roomData.settings;
-      document.getElementById("modalCat").value = s.category;
-      document.getElementById("modalRounds").value = String(s.rounds);
-      document.getElementById("modalTime").value = String(s.roundTime);
-      document.getElementById("modalDiff").value = s.difficulty;
-      document.getElementById("hostModal").classList.remove("hidden");
-    };
-
-    window.closeHostModal = function () {
-      document.getElementById("hostModal").classList.add("hidden");
-    };
-
-    window.saveHostModalSettings = async function () {
-      if (!state.roomData) return;
-      const newSettings = {
-        ...state.roomData.settings,
-        category: document.getElementById("modalCat").value,
-        rounds: Number(document.getElementById("modalRounds").value),
-        roundTime: Number(document.getElementById("modalTime").value),
-        difficulty: document.getElementById("modalDiff").value
-      };
-      await syncRoomUpdate({ settings: newSettings });
-      closeHostModal();
-      showToast("已更新房間設定！");
+    window.toggleBookmark = function () {
+      state.bookmarked = !state.bookmarked;
+      playSfx("click");
+      document.getElementById("bookmarkSvg").setAttribute("fill", state.bookmarked ? "currentColor" : "none");
+      showToast(state.bookmarked ? "已收藏本題貼文" : "已取消收藏");
     };
 
     // ==================== 遊戲流程控制 ====================
@@ -1499,14 +1503,16 @@
       if (!state.roomData) return;
       playSfx("click");
       const s = state.roomData.settings;
-      let pool = [...BUILTIN_QUESTIONS, ...(s.customQuestions || [])];
-      if (s.category !== "all") {
-        pool = pool.filter(q => q.category === s.category);
+      let pool = [];
+      if (s.category === "custom") {
+        pool = [...(s.customQuestions || [])];
+      } else {
+        pool = [...BUILTIN_QUESTIONS, ...(s.customQuestions || [])];
+        if (s.category !== "all") pool = pool.filter(q => q.category === s.category);
       }
       if (pool.length === 0) pool = [...BUILTIN_QUESTIONS];
 
       const selected = shuffleArray(pool).slice(0, Math.min(s.rounds, pool.length));
-      // 重置玩家分數
       const players = {};
       Object.values(state.roomData.players).forEach(p => {
         players[p.uid] = { ...p, score: 0 };
@@ -1522,17 +1528,13 @@
         hintLevel: 0,
         likes: 0,
         solvedBy: {},
-        chat: [{
-          id: Date.now(),
-          system: true,
-          text: `遊戲開始！共 ${selected.length} 回合，看誰眼力最強！`
-        }]
+        chat: [{ id: Date.now(), system: true, text: `遊戲開始！共 ${selected.length} 回合，看誰先看穿拆字！` }]
       });
     };
 
     window.hostGiveHint = async function () {
       if (!state.roomData || state.roomData.status !== "playing") return;
-      const nextHint = Math.min((state.roomData.hintLevel || 0) + 1, 2);
+      const nextHint = Math.min((state.roomData.hintLevel || 0) + 1, 3);
       playSfx("click");
       await syncRoomUpdate({ hintLevel: nextHint });
     };
@@ -1559,30 +1561,25 @@
           hintLevel: 0,
           likes: 0,
           solvedBy: {},
-          chat: [
-            ...(state.roomData.chat || []).slice(-20),
-            { id: Date.now(), system: true, text: `第 ${nextIdx + 1} 回合開始！` }
-          ]
+          chat: [...(state.roomData.chat || []).slice(-20), { id: Date.now(), system: true, text: `第 ${nextIdx + 1} 回合開始！` }]
         });
       }
     };
 
     window.playAgain = async function () {
       if (!state.roomData) return;
-      if (state.roomData.hostId === currentUser?.uid) {
-        await startGame();
-      } else {
-        showToast("等待房主點擊「再玩一局」...", false);
-      }
+      if (state.roomData.hostId === currentUser?.uid) await startGame();
+      else showToast("等待房主點擊「再玩一局」...", false);
     };
 
     window.triggerLikeEffect = async function () {
       if (!state.roomData) return;
       playSfx("click");
+      document.getElementById("likeHeartSvg").setAttribute("fill", "currentColor");
       await syncRoomUpdate({ likes: (state.roomData.likes || 0) + 1 });
     };
 
-    // ==================== 猜題送出邏輯 ====================
+    // ==================== 猜題送出（答對自動隱藏答案不劇透） ====================
     window.submitGuess = async function (e) {
       e.preventDefault();
       if (!state.roomData || state.roomData.status !== "playing" || !currentUser) return;
@@ -1596,64 +1593,53 @@
       const q = state.roomData.questions[state.roomData.currentRound];
       if (!q || !me) return;
 
-      // 若已答對則只當普通聊天（防止劇透）
       if (state.roomData.solvedBy && state.roomData.solvedBy[uid]) {
-        showToast("你這回合已經答對囉！", false);
+        showToast("你本回合已經猜對囉！", false);
         return;
       }
 
-      const normalizedGuess = guess.replace(/\s+/g, "").toLowerCase();
-      const normalizedAns = q.answer.replace(/\s+/g, "").toLowerCase();
-
+      const normGuess = guess.replace(/\s+/g, "").toLowerCase();
+      const normAns = q.answer.replace(/\s+/g, "").toLowerCase();
       const chat = [...(state.roomData.chat || []).slice(-30)];
 
-      if (normalizedGuess === normalizedAns) {
-        // 計算速度積分
+      if (normGuess === normAns) {
         const elapsed = (Date.now() - state.roomData.roundStartTime) / 1000;
         const limit = state.roomData.settings.roundTime || 45;
         const remainRatio = Math.max(0, (limit - elapsed) / limit);
         const solvedCount = Object.keys(state.roomData.solvedBy || {}).length;
         const speedBonus = Math.round(remainRatio * 500);
-        const orderBonus = Math.max(0, 300 - solvedCount * 100);
-        const points = 200 + speedBonus + orderBonus;
+        const firstBonus = solvedCount === 0 ? 300 : Math.max(0, 200 - solvedCount * 50);
+        const points = 200 + speedBonus + firstBonus;
 
         const players = { ...state.roomData.players };
         players[uid] = { ...me, score: (me.score || 0) + points };
 
         const solvedBy = { ...(state.roomData.solvedBy || {}), [uid]: points };
-        chat.push({
-          id: Date.now(),
-          correct: true,
-          user: me.name,
-          text: `已答對！(+${points} 分)`
-        });
+        chat.push({ id: Date.now(), correct: true, user: me.name, text: `🎉 已猜對！(+${points} 分)` });
 
         playSfx("correct");
         const allSolved = Object.keys(solvedBy).length >= Object.keys(players).length;
-        await syncRoomUpdate({
-          players,
-          solvedBy,
-          chat,
-          status: allSolved ? "reveal" : "playing"
-        });
+        await syncRoomUpdate({ players, solvedBy, chat, status: allSolved ? "reveal" : "playing" });
       } else {
-        chat.push({
-          id: Date.now(),
-          correct: false,
-          user: me.name,
-          text: guess
-        });
+        chat.push({ id: Date.now(), correct: false, user: me.name, text: guess });
         await syncRoomUpdate({ chat });
       }
     };
 
-    // ==================== 核心渲染：同步房間與遊戲畫面 ====================
+    // ==================== 核心畫面渲染 ====================
     let lastRenderedPuzzleKey = "";
 
     function renderRoomState() {
       const data = state.roomData;
       if (!data) return;
       const isHost = data.hostId === currentUser?.uid;
+
+      // 更新頂部房主徽章
+      const topBadge = document.getElementById("topHostBadge");
+      topBadge.textContent = isHost ? "HOST" : "VIEW";
+      topBadge.className = isHost
+        ? "px-1.5 py-0.5 text-[10px] rounded bg-black text-white font-mono-tech"
+        : "px-1.5 py-0.5 text-[10px] rounded bg-[#d4d4d4] text-black font-mono-tech";
 
       if (data.status === "waiting") {
         showView("viewRoom");
@@ -1662,15 +1648,14 @@
         const playerArr = Object.values(data.players || {});
         document.getElementById("roomPlayerCount").textContent = playerArr.length;
 
-        const listEl = document.getElementById("roomPlayerList");
-        listEl.innerHTML = playerArr.map(p => `
+        document.getElementById("roomPlayerList").innerHTML = playerArr.map(p => `
           <div class="p-3 rounded-xl border-2 border-black bg-[#f0f0f0] flex items-center justify-between gap-2">
             <div class="flex items-center gap-2.5 min-w-0">
               <div class="ins-story-ring-active shrink-0">
                 <div class="w-10 h-10 rounded-full bg-white border-2 border-black flex items-center justify-center text-lg">${p.avatar}</div>
               </div>
               <div class="truncate">
-                <div class="font-black text-sm truncate">${p.name} ${p.isHost ? "👑" : ""}</div>
+                <div class="font-black text-sm truncate">${escapeHtml(p.name)} ${p.isHost ? "👑" : ""}</div>
                 <div class="text-[10px] font-mono-tech text-[#4a4a4a]">${p.ready ? "READY" : "WAITING"}</div>
               </div>
             </div>
@@ -1680,15 +1665,15 @@
           </div>
         `).join("");
 
-        const catNames = { all: "全部混合", cartoon: "📺 卡通", song: "🎵 歌曲", idiom: "📜 詞語" };
-        const diffNames = { normal: "一般", hard: "困難", hell: "地獄" };
+        const catNames = { all: "全部混合", idiom: "📜 詞語", cartoon: "📺 卡通", song: "🎵 歌曲", custom: "✨ 僅自訂題目" };
+        const diffNames = { standard: "標準打散", chaos: "極難混亂" };
         const s = data.settings;
         document.getElementById("roomSettingsSummary").innerHTML = `
-          <div class="flex justify-between py-1.5 border-b border-[#d4d4d4]"><span class="text-[#4a4a4a]">題目分類</span><span class="font-black">${catNames[s.category] || "全部混合"}</span></div>
+          <div class="flex justify-between py-1.5 border-b border-[#d4d4d4]"><span class="text-[#4a4a4a]">題庫分類</span><span class="font-black">${catNames[s.category] || "全部混合"}</span></div>
           <div class="flex justify-between py-1.5 border-b border-[#d4d4d4]"><span class="text-[#4a4a4a]">回合數</span><span class="font-mono-tech font-black">${s.rounds} 回合</span></div>
-          <div class="flex justify-between py-1.5 border-b border-[#d4d4d4]"><span class="text-[#4a4a4a]">每回合限時</span><span class="font-mono-tech font-black">${s.roundTime} 秒</span></div>
-          <div class="flex justify-between py-1.5 border-b border-[#d4d4d4]"><span class="text-[#4a4a4a]">打亂複雜度</span><span class="font-black">${diffNames[s.difficulty] || "困難"}</span></div>
-          <div class="flex justify-between py-1.5"><span class="text-[#4a4a4a]">自訂題庫</span><span class="font-mono-tech font-black">${(s.customQuestions || []).length} 題</span></div>
+          <div class="flex justify-between py-1.5 border-b border-[#d4d4d4]"><span class="text-[#4a4a4a]">每回合時間</span><span class="font-mono-tech font-black">${s.roundTime} 秒</span></div>
+          <div class="flex justify-between py-1.5 border-b border-[#d4d4d4]"><span class="text-[#4a4a4a]">拆解混亂度</span><span class="font-black">${diffNames[s.difficulty] || "標準打散"}</span></div>
+          <div class="flex justify-between py-1.5"><span class="text-[#4a4a4a]">自訂題目</span><span class="font-mono-tech font-black">${(s.customQuestions || []).length} 題</span></div>
         `;
 
         document.getElementById("roomHostTag").textContent = isHost ? "你是房主 👑" : "房員模式";
@@ -1702,34 +1687,34 @@
 
         document.getElementById("gameRoundNum").textContent = data.currentRound + 1;
         document.getElementById("gameTotalRounds").textContent = data.questions.length;
+        document.getElementById("postRoundMeta").textContent = `• R${data.currentRound + 1}/${data.questions.length}`;
         document.getElementById("gameCategoryTag").textContent = `#${q.categoryLabel}`;
+        document.getElementById("postHashtags").textContent = `#拆猜ㄘㄞ #${q.categoryLabel} #黑白馬賽克`;
         document.getElementById("likeCountText").textContent = data.likes || 0;
-        document.getElementById("solvedCountText").textContent = `${Object.keys(data.solvedBy || {}).length} 人已答對`;
+        document.getElementById("solvedCountText").textContent = `${Object.keys(data.solvedBy || {}).length} 人答對`;
 
-        // 提示顯示
+        // 三段式提示（分類 -> 字數 -> 首字）
         const hintBadge = document.getElementById("gameHintBadge");
         if (data.hintLevel >= 1) {
           hintBadge.classList.remove("hidden");
-          if (data.hintLevel === 1) {
-            hintBadge.textContent = `💡 提示：共 ${q.answer.length} 個字`;
-          } else {
-            hintBadge.textContent = `💡 提示：${q.answer[0]}${"＿".repeat(Math.max(0, q.answer.length - 1))}（共 ${q.answer.length} 字）`;
-          }
+          if (data.hintLevel === 1) hintBadge.textContent = `💡 提示：分類【${q.categoryLabel}】`;
+          else if (data.hintLevel === 2) hintBadge.textContent = `💡 提示：【${q.categoryLabel}】共 ${q.answer.length} 個字`;
+          else hintBadge.textContent = `💡 提示：${q.answer[0]}${"＿".repeat(Math.max(0, q.answer.length - 1))}（${q.answer.length}字）`;
         } else {
           hintBadge.classList.add("hidden");
         }
 
-        // 房主遊戲內工具
         document.getElementById("inGameHostTools").classList.toggle("hidden", !isHost || data.status !== "playing");
 
-        // 繪製散落的拆解筆畫零件（同一回合只繪製一次，避免閃爍）
         const puzzleKey = `${data.code}_${data.currentRound}_${data.roundSeed}`;
         if (lastRenderedPuzzleKey !== puzzleKey) {
           lastRenderedPuzzleKey = puzzleKey;
+          state.bookmarked = false;
+          document.getElementById("bookmarkSvg").setAttribute("fill", "none");
+          document.getElementById("likeHeartSvg").setAttribute("fill", "none");
           renderScatteredParts(q, data.roundSeed, data.settings.difficulty);
         }
 
-        // 揭曉區塊
         const revealBanner = document.getElementById("roundRevealBanner");
         if (data.status === "reveal") {
           clearInterval(state.timerInterval);
@@ -1742,6 +1727,12 @@
               <span class="text-[#4a4a4a]">＝ ${b.parts.join(" + ")}</span>
             </div>
           `).join("");
+
+          const solvedEntries = Object.entries(data.solvedBy || {});
+          document.getElementById("revealRoundScores").textContent = solvedEntries.length
+            ? "本回合得分：" + solvedEntries.map(([uid, pts]) => `${data.players[uid]?.name || "玩家"} +${pts}`).join("｜")
+            : "本回合無人答對，繼續加油！";
+
           const nextBtn = document.getElementById("hostNextRoundBtn");
           nextBtn.classList.toggle("hidden", !isHost);
           nextBtn.textContent = data.currentRound + 1 >= data.questions.length ? "前往頒獎台 🏆" : "下一回合 ▶";
@@ -1759,7 +1750,7 @@
               <div class="flex items-center gap-2 min-w-0">
                 <span class="font-mono-tech font-black text-xs w-4">${i + 1}.</span>
                 <span>${p.avatar}</span>
-                <span class="font-bold text-xs truncate">${p.name}</span>
+                <span class="font-bold text-xs truncate">${escapeHtml(p.name)}</span>
               </div>
               <span class="font-mono-tech font-black text-xs">${p.score || 0}</span>
             </div>
@@ -1769,13 +1760,9 @@
         // 留言區
         const chatEl = document.getElementById("gameChatFeed");
         chatEl.innerHTML = (data.chat || []).map(c => {
-          if (c.system) {
-            return `<div class="text-center py-1 px-2 bg-[#f0f0f0] rounded font-mono-tech text-[11px] text-[#4a4a4a]">${c.text}</div>`;
-          }
-          if (c.correct) {
-            return `<div class="px-2.5 py-1.5 rounded bg-black text-white font-bold">🎉 ${c.user} ${c.text}</div>`;
-          }
-          return `<div class="px-2 py-1 border-b border-[#e5e5e5]"><span class="font-black mr-1.5">${c.user}</span><span class="text-[#1a1a1a]">${escapeHtml(c.text)}</span></div>`;
+          if (c.system) return `<div class="text-center py-1 px-2 bg-[#f0f0f0] rounded font-mono-tech text-[11px] text-[#4a4a4a]">${escapeHtml(c.text)}</div>`;
+          if (c.correct) return `<div class="px-2.5 py-1.5 rounded bg-black text-white font-bold">${escapeHtml(c.user)} ${escapeHtml(c.text)}</div>`;
+          return `<div class="px-2 py-1 border-b border-[#e5e5e5]"><span class="font-black mr-1.5">${escapeHtml(c.user)}</span><span class="text-[#1a1a1a]">${escapeHtml(c.text)}</span></div>`;
         }).join("");
         chatEl.scrollTop = chatEl.scrollHeight;
       }
@@ -1788,10 +1775,10 @@
     }
 
     function escapeHtml(str) {
-      return str.replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+      return String(str).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
     }
 
-    // ==================== 倒數計時器 ====================
+    // ==================== 倒數計時 ====================
     function startRoundTimer(startTime, limitSec, isHost) {
       clearInterval(state.timerInterval);
       const timerBox = document.getElementById("gameTimerBox");
@@ -1814,8 +1801,7 @@
       state.timerInterval = setInterval(tick, 500);
     }
 
-    // ==================== 關鍵核心：完全隨機打亂的拆解筆畫畫布 ====================
-    // 使用決定性偽隨機數（Seeded PRNG），確保所有連線玩家看到完全相同的散落位置
+    // ==================== 核心演算法：極致打亂散落（絕不排排站） ====================
     function mulberry32(a) {
       return function () {
         let t = (a += 0x6d2b79f5);
@@ -1830,19 +1816,34 @@
       canvas.innerHTML = "";
 
       const rng = mulberry32(seed || 12345);
-      // 收集所有字的拆解零件並完全打亂
-      let allParts = [];
-      question.breakdown.forEach(b => {
-        b.parts.forEach(p => allParts.push(p));
-      });
+      const isChaos = difficulty === "chaos";
 
-      // Fisher-Yates seeded shuffle（徹底打亂，絕不照字序排列）
+      // 極難混亂模式：先鋪設黑白灰馬賽克干擾方塊
+      if (isChaos) {
+        const noiseShades = ["#000000", "#4a4a4a", "#888888", "#d4d4d4"];
+        for (let i = 0; i < 18; i++) {
+          const nb = document.createElement("div");
+          nb.className = "noise-block";
+          const s = 14 + Math.floor(rng() * 26);
+          nb.style.width = `${s}px`;
+          nb.style.height = `${s}px`;
+          nb.style.left = `${Math.floor(rng() * 92)}%`;
+          nb.style.top = `${Math.floor(rng() * 88)}%`;
+          nb.style.backgroundColor = noiseShades[Math.floor(rng() * noiseShades.length)];
+          nb.style.transform = `rotate(${Math.floor((rng() * 2 - 1) * 45)}deg)`;
+          canvas.appendChild(nb);
+        }
+      }
+
+      // 收集整題所有拆解零件並徹底打亂
+      let allParts = [];
+      question.breakdown.forEach(b => b.parts.forEach(p => allParts.push(p)));
       for (let i = allParts.length - 1; i > 0; i--) {
         const j = Math.floor(rng() * (i + 1));
         [allParts[i], allParts[j]] = [allParts[j], allParts[i]];
       }
 
-      const maxAngle = difficulty === "hell" ? 135 : difficulty === "hard" ? 75 : 35;
+      const maxAngle = isChaos ? 110 : 40;
       const bgShades = ["#ffffff", "#f0f0f0", "#d4d4d4", "#1a1a1a"];
       const placed = [];
 
@@ -1851,22 +1852,18 @@
         tile.className = "stroke-tile";
         tile.textContent = part;
 
-        // 隨機大小與底色（黑白灰馬賽克感）
-        const size = difficulty === "hell"
-          ? Math.floor(34 + rng() * 24)
-          : Math.floor(38 + rng() * 20);
+        const size = isChaos ? Math.floor(32 + rng() * 28) : Math.floor(38 + rng() * 18);
         const bg = bgShades[Math.floor(rng() * bgShades.length)];
         const fg = bg === "#1a1a1a" ? "#ffffff" : "#000000";
         const angle = Math.floor((rng() * 2 - 1) * maxAngle);
 
-        // 尋找分散且不超出畫布邊界的百分比座標（8% ~ 86%）
-        let bestX = 10 + rng() * 76;
-        let bestY = 12 + rng() * 72;
+        let bestX = 8 + rng() * 78;
+        let bestY = 10 + rng() * 74;
         let bestMinDist = -1;
 
-        for (let attempt = 0; attempt < 24; attempt++) {
-          const cx = 7 + rng() * 80;
-          const cy = 10 + rng() * 74;
+        for (let attempt = 0; attempt < 26; attempt++) {
+          const cx = 6 + rng() * 82;
+          const cy = 9 + rng() * 75;
           let minDist = 999;
           for (const p of placed) {
             const d = Math.hypot(cx - p.x, cy - p.y);
@@ -1877,7 +1874,7 @@
             bestX = cx;
             bestY = cy;
           }
-          if (minDist > 16) break;
+          if (minDist > 15) break;
         }
         placed.push({ x: bestX, y: bestY });
 
@@ -1889,46 +1886,42 @@
         tile.style.backgroundColor = bg;
         tile.style.color = fg;
         tile.style.transform = `rotate(${angle}deg)`;
-        tile.style.zIndex = String(10 + (idx % 10));
+        tile.style.zIndex = String(10 + (idx % 12));
 
         canvas.appendChild(tile);
       });
     }
 
-    // ==================== 前三名頒獎台渲染 ====================
+    // ==================== 前三名立體頒獎台與 INS 戰績卡 ====================
     function renderPodium(data) {
       const sorted = Object.values(data.players || {}).sort((a, b) => (b.score || 0) - (a.score || 0));
-      const top1 = sorted[0];
-      const top2 = sorted[1];
-      const top3 = sorted[2];
+      const [top1, top2, top3] = sorted;
 
-      const stage = document.getElementById("podiumStage");
-      const makeCol = (player, rank, heightClass, podiumClass, crown) => {
+      const makeCol = (player, rank, heightClass, podiumClass, badge) => {
         if (!player) {
           return `<div class="flex-1 max-w-[140px] opacity-25 flex flex-col items-center">
-            <div class="w-full ${heightClass} ${podiumClass} border-3 border-black rounded-t-xl flex items-center justify-center font-mono-tech font-black text-2xl">${rank}</div>
+            <div class="w-full ${heightClass} ${podiumClass} border-[3px] border-black rounded-t-xl flex items-center justify-center font-mono-tech font-black text-2xl">#${rank}</div>
           </div>`;
         }
         return `
-          <div class="flex-1 max-w-[160px] flex flex-col items-center">
-            ${crown ? `<div class="text-3xl mb-1 animate-float">👑</div>` : `<div class="h-8"></div>`}
+          <div class="flex-1 max-w-[165px] flex flex-col items-center">
+            <div class="text-2xl sm:text-3xl mb-1 ${rank === 1 ? "animate-float" : ""}">${badge}</div>
             <div class="ins-story-ring mb-2">
               <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white border-2 border-black flex items-center justify-center text-2xl sm:text-3xl">${player.avatar}</div>
             </div>
-            <div class="font-black text-sm sm:text-base truncate max-w-full px-1">${player.name}</div>
+            <div class="font-black text-sm sm:text-base truncate max-w-full px-1">${escapeHtml(player.name)}</div>
             <div class="font-mono-tech font-bold text-xs text-[#4a4a4a] mb-2">${player.score || 0} pts</div>
-            <div class="w-full ${heightClass} ${podiumClass} border-[3px] border-black shadow-[4px_4px_0_#000] rounded-t-xl flex flex-col items-center justify-center">
+            <div class="w-full ${heightClass} ${podiumClass} border-[3px] border-black shadow-[5px_5px_0_#000] rounded-t-xl flex flex-col items-center justify-center">
               <span class="font-mono-tech font-black text-2xl sm:text-3xl">#${rank}</span>
             </div>
           </div>
         `;
       };
 
-      // 左 2、中 1、右 3
-      stage.innerHTML =
-        makeCol(top2, 2, "h-28 sm:h-32", "podium-2", false) +
-        makeCol(top1, 1, "h-36 sm:h-44", "podium-1", true) +
-        makeCol(top3, 3, "h-20 sm:h-24", "podium-3", false);
+      document.getElementById("podiumStage").innerHTML =
+        makeCol(top2, 2, "h-28 sm:h-32", "podium-2", "🥈") +
+        makeCol(top1, 1, "h-36 sm:h-44", "podium-1", "👑") +
+        makeCol(top3, 3, "h-20 sm:h-24", "podium-3", "🥉");
 
       const rest = sorted.slice(3);
       const restEl = document.getElementById("podiumRestList");
@@ -1939,7 +1932,7 @@
             <div class="flex items-center gap-2">
               <span class="font-mono-tech font-black">#${i + 4}</span>
               <span>${p.avatar}</span>
-              <span class="font-bold">${p.name}</span>
+              <span class="font-bold">${escapeHtml(p.name)}</span>
             </div>
             <span class="font-mono-tech font-black">${p.score || 0} pts</span>
           </div>
@@ -1947,41 +1940,46 @@
       } else {
         restEl.classList.add("hidden");
       }
+
+      // INS 戰績卡片內容
+      document.getElementById("podiumRoomTag").textContent = `#${data.code}`;
+      document.getElementById("podiumInsSummary").innerHTML = `
+        <div>🏆 冠軍：${top1 ? `${escapeHtml(top1.name)}（${top1.score} 分）` : "—"}</div>
+        <div>🎯 總回合數：${data.questions.length} 回合｜參與人數：${sorted.length} 人</div>
+        <div class="text-[#4a4a4a] font-normal">感謝大家參與黑白馬賽克文字拆解大戰！</div>
+      `;
     }
 
-    // ==================== 黑白灰馬賽克方塊 + INS 愛心慶祝動畫 ====================
+    // ==================== 黑白灰星芒 + 馬賽克方塊慶祝彩帶動畫 ====================
     let confettiAnimId = null;
     function startConfetti() {
       stopConfetti();
       const canvas = document.getElementById("confettiCanvas");
       const ctx = canvas.getContext("2d");
-      const resize = () => {
-        canvas.width = window.innerWidth;
-        canvas.height = window.innerHeight;
-      };
+      const resize = () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; };
       resize();
       window.addEventListener("resize", resize);
 
       const colors = ["#000000", "#1a1a1a", "#4a4a4a", "#888888", "#d4d4d4", "#ffffff"];
-      const particles = Array.from({ length: 70 }, () => ({
+      const particles = Array.from({ length: 75 }, () => ({
         x: Math.random() * canvas.width,
         y: Math.random() * -canvas.height,
         size: 8 + Math.random() * 10,
         speedY: 1.5 + Math.random() * 3,
-        speedX: (Math.random() - 0.5) * 1.5,
+        speedX: (Math.random() - 0.5) * 1.6,
         rot: Math.random() * Math.PI * 2,
         rotSpeed: (Math.random() - 0.5) * 0.1,
         color: colors[Math.floor(Math.random() * colors.length)],
-        isHeart: Math.random() < 0.28
+        isSparkle: Math.random() < 0.35
       }));
 
-      function drawHeart(c, x, y, s) {
+      function drawSparkle(c, s) {
         c.beginPath();
-        c.moveTo(x, y + s * 0.3);
-        c.bezierCurveTo(x, y, x - s * 0.5, y, x - s * 0.5, y + s * 0.3);
-        c.bezierCurveTo(x - s * 0.5, y + s * 0.65, x, y + s * 0.85, x, y + s);
-        c.bezierCurveTo(x, y + s * 0.85, x + s * 0.5, y + s * 0.65, x + s * 0.5, y + s * 0.3);
-        c.bezierCurveTo(x + s * 0.5, y, x, y, x, y + s * 0.3);
+        c.moveTo(0, -s * 0.7);
+        c.quadraticCurveTo(0, 0, s * 0.7, 0);
+        c.quadraticCurveTo(0, 0, 0, s * 0.7);
+        c.quadraticCurveTo(0, 0, -s * 0.7, 0);
+        c.quadraticCurveTo(0, 0, 0, -s * 0.7);
         c.fill();
         c.stroke();
       }
@@ -1992,18 +1990,15 @@
           p.y += p.speedY;
           p.x += p.speedX;
           p.rot += p.rotSpeed;
-          if (p.y > canvas.height + 20) {
-            p.y = -20;
-            p.x = Math.random() * canvas.width;
-          }
+          if (p.y > canvas.height + 20) { p.y = -20; p.x = Math.random() * canvas.width; }
           ctx.save();
           ctx.translate(p.x, p.y);
           ctx.rotate(p.rot);
           ctx.fillStyle = p.color;
           ctx.strokeStyle = "#000000";
-          ctx.lineWidth = 1.5;
-          if (p.isHeart) {
-            drawHeart(ctx, 0, -p.size / 2, p.size);
+          ctx.lineWidth = 1.4;
+          if (p.isSparkle) {
+            drawSparkle(ctx, p.size);
           } else {
             ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
             ctx.strokeRect(-p.size / 2, -p.size / 2, p.size, p.size);
@@ -2016,18 +2011,11 @@
     }
 
     function stopConfetti() {
-      if (confettiAnimId) {
-        cancelAnimationFrame(confettiAnimId);
-        confettiAnimId = null;
-      }
+      if (confettiAnimId) { cancelAnimationFrame(confettiAnimId); confettiAnimId = null; }
       const canvas = document.getElementById("confettiCanvas");
-      if (canvas) {
-        const ctx = canvas.getContext("2d");
-        ctx && ctx.clearRect(0, 0, canvas.width, canvas.height);
-      }
+      if (canvas) { const ctx = canvas.getContext("2d"); ctx && ctx.clearRect(0, 0, canvas.width, canvas.height); }
     }
 
-    // ==================== 啟動 ====================
     window.addEventListener("load", async () => {
       initLobbyUI();
       await initFirebase();
