@@ -3,9 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>拆猜ㄘㄞ｜黑白馬賽克多人文字猜解</title>
-  <!-- 改用高穩定度 WebSocket 即時通訊 (免設定、跨4G/5G/Wi-Fi不卡關) -->
-  <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+  <title>拆猜ㄘㄞ v2.0｜黑白馬賽克多人文字猜解</title>
   <style>
     :root {
       --black: #0a0a0a;
@@ -57,7 +55,7 @@
       align-items: center;
       gap: 9px;
       font-weight: 900;
-      font-size: 1.3rem;
+      font-size: 1.25rem;
       letter-spacing: 2px;
     }
 
@@ -79,6 +77,15 @@
       color: var(--white);
       display: inline-grid;
       place-items: center;
+    }
+
+    .ver-pill {
+      font-size: 0.72rem;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      padding: 2px 6px;
+      border: 1.5px solid var(--black);
+      background: var(--gray-100);
     }
 
     .header-right {
@@ -203,6 +210,29 @@
     }
     .hero p { color: var(--gray-200); font-size: 0.92rem; font-weight: 600; }
 
+    .srv-status {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 8px 14px;
+      background: var(--gray-100);
+      border-bottom: 2px solid var(--black);
+      font-size: 0.84rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .srv-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 1.5px solid var(--black);
+      background: var(--gray-400);
+      flex-shrink: 0;
+    }
+    .srv-dot.ok { background: #16a34a; border-color: #14532d; }
+    .srv-dot.err { background: #dc2626; border-color: #7f1d1d; }
+
     .grid-2 {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
@@ -221,6 +251,15 @@
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
       gap: 12px;
+    }
+    .custom-q-grid {
+      display: grid;
+      grid-template-columns: 1fr 0.8fr 1.6fr auto;
+      gap: 8px;
+      align-items: end;
+    }
+    @media (max-width: 640px) {
+      .custom-q-grid { grid-template-columns: 1fr; }
     }
 
     .stories {
@@ -252,12 +291,13 @@
     }
     .story-ring.host { background: var(--black); color: var(--white); }
     .story-ring.ok { border-style: double; border-width: 5px; background: var(--gray-200); }
+    .story-ring.syncing { border-style: dashed; opacity: 0.75; }
     .story-pin { position: absolute; top: -9px; right: -4px; font-size: 0.85rem; }
     .story-name {
       font-size: 0.76rem;
       font-weight: 800;
       margin-top: 4px;
-      max-width: 68px;
+      max-width: 72px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -442,6 +482,23 @@
       background: var(--black); color: var(--white); padding: 10px 18px;
       border: 2px solid var(--white); box-shadow: var(--shadow);
       font-weight: 800; font-size: 0.88rem; z-index: 999; display: none;
+      text-align: center; max-width: 92vw;
+    }
+    .conn-err {
+      margin-top: 8px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      line-height: 1.5;
+      color: var(--gray-800);
+      white-space: pre-line;
+    }
+    .sync-banner {
+      display: none;
+      padding: 8px 14px;
+      background: var(--gray-100);
+      border-bottom: 2px dashed var(--black);
+      font-size: 0.82rem;
+      font-weight: 800;
       text-align: center;
     }
   </style>
@@ -463,6 +520,7 @@
         <polyline points="20 6 9 17 4 12"></polyline>
       </svg>
     </span>
+    <span class="ver-pill">v2.0</span>
   </div>
 
   <div class="header-right">
@@ -536,7 +594,7 @@
             <option value="insane">地獄馬賽克（加干擾格＋大翻轉）</option>
           </select>
         </div>
-        <div>
+        <div id="pinSettingWrap">
           <label>房主解鎖密碼</label>
           <input id="sPin" class="input" value="0000" maxlength="8" onchange="syncSettings()" />
         </div>
@@ -544,7 +602,7 @@
 
       <div style="margin-top:14px; padding-top:12px; border-top:2px solid var(--gray-200);">
         <label>➕ 房主自訂題目（優先出題，拆解欄留空自動細拆）</label>
-        <div style="display:grid; grid-template-columns:1fr 0.8fr 1.6fr auto; gap:8px; align-items:end;">
+        <div class="custom-q-grid">
           <input id="cAns" class="input" placeholder="答案（例：火鍋）" />
           <select id="cCat">
             <option value="自訂">自訂</option>
@@ -572,8 +630,15 @@
     <div class="card">
       <div class="hero">
         <h1>拆 猜 ㄘㄞ</h1>
-        <p>詞語・卡通・歌曲極致細碎拆解 ✦ 隨機打亂絕不排排站 ✦ 穩定多人連線</p>
+        <p>詞語・卡通・歌曲極致細碎拆解 ✦ 隨機打亂絕不排排站 ✦ 多人連線派對</p>
       </div>
+
+      <!-- 即時伺服器連線狀態列 -->
+      <div class="srv-status" onclick="probeServers()" title="點擊重新檢測伺服器連線">
+        <span id="srvDot" class="srv-dot"></span>
+        <span id="srvText">正在檢查多人連線伺服器...</span>
+      </div>
+
       <div class="card-bd">
         <div style="max-width:420px; margin:0 auto 18px;">
           <label>你的玩家暱稱</label>
@@ -588,7 +653,7 @@
             </div>
             <div class="card-bd">
               <p style="font-size:0.86rem; color:var(--gray-600); margin-bottom:14px; line-height:1.5;">
-                點擊建立房間產生 <b>5 碼房號</b>，支援手機 4G/5G 與不同 Wi-Fi 穩定連線。
+                系統自動配對最佳線路並產生 <b>5 碼房號</b>（支援房間保留，房主切去 LINE 傳房號也不怕斷線！）。
               </p>
               <button id="btnCreate" class="btn btn-dark" style="width:100%;" onclick="createRoom()">建立多人房間</button>
             </div>
@@ -600,15 +665,21 @@
               <span class="tag">JOIN</span>
             </div>
             <div class="card-bd">
-              <label>輸入 5 碼房號</label>
+              <label>輸入 5 碼房號（自動對應線路）</label>
               <div style="display:flex; gap:8px;">
-                <input id="joinInput" class="input" placeholder="例如：48291" maxlength="5" inputmode="numeric" />
+                <input id="joinInput" class="input" placeholder="例如：14829" maxlength="10" inputmode="numeric" onkeydown="if(event.key==='Enter') joinRoom()" />
                 <button id="btnJoin" class="btn btn-dark" style="white-space:nowrap;" onclick="joinRoom()">加入房間</button>
               </div>
-              <div id="connMsg" style="margin-top:8px; font-size:0.82rem; font-weight:700; color:var(--gray-600);"></div>
+              <div id="connMsg" class="conn-err"></div>
             </div>
           </div>
         </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-bd" style="font-size:0.85rem; color:var(--gray-600); line-height:1.65;">
+        <b style="color:var(--black);">📌 連線小提醒：</b>開房者與朋友<b>必須開啟同一份 v2.0 檔案</b>（看右上角有寫 <code>v2.0</code>）。若上方狀態顯示紅燈，表示目前的 Wi-Fi 防火牆擋住了即時連線，改用手機 4G/5G 即可順暢遊玩。
       </div>
     </div>
   </section>
@@ -619,6 +690,7 @@
       <div class="card-hd">
         <div style="font-weight:900; font-size:1.05rem;">
           派對大廳｜房號 <span id="lobbyCode" class="tag tag-dark" style="font-size:1rem;">-----</span>
+          <span id="lobbyLineTag" class="tag" style="margin-left:4px;">線路 -</span>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button class="btn" onclick="copyRoomCode()">📋 複製房號</button>
@@ -626,6 +698,7 @@
         </div>
       </div>
 
+      <div id="syncNotice" class="sync-banner">已成功進入房間！正在等待房主同步你的暱稱到名單中（若房主正在 LINE 切畫面，切回來就會自動更新）...</div>
       <div id="lobbyStories" class="stories"></div>
 
       <div class="card-bd" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
@@ -741,7 +814,7 @@
 
 <script>
 /* =========================================================
-   1. 極致細碎拆解題庫（詞語 / 卡通 / 歌曲，30題）
+   1. 極致細碎拆解題庫（詞語 / 卡通 / 歌曲，共 30 題）
 ========================================================= */
 const BANK = [
   { answer: "火鍋", category: "詞語", pieces: ["丿","丶","人","金","口","冂","人","一","丨"] },
@@ -795,29 +868,42 @@ function autoSplit(text) {
 }
 
 /* =========================================================
-   2. WebSocket 多人連線引擎 (MQTT over WSS)
+   2. v2.0 多線路高可靠 WebSocket 連線（MQTT 3.1.1 + Retain）
 ========================================================= */
-const BROKER_URL = "wss://broker.emqx.io:8084/mqtt";
-const TOPIC_ROOT = "chaicai2026_party";
+const BROKERS = [
+  { name: "線路 1（EMQX）", url: "wss://broker.emqx.io:8084/mqtt" },
+  { name: "線路 2（HiveMQ）", url: "wss://broker.hivemq.com:8884/mqtt" },
+  { name: "線路 3（Mosquitto）", url: "wss://test.mosquitto.org:8081" }
+];
+const TOPIC_ROOT = "chaicai_v2_room";
+const ROOM_TTL_MS = 3 * 3600 * 1000;
 
+let mqttLoadPromise = null;
 let client = null;
-let myId = "p_" + Math.random().toString(36).slice(2, 10);
+let currentBrokerIdx = -1;
+let myId = "p_" + Date.now().toString(36).slice(-4) + "_" + Math.random().toString(36).slice(2, 7);
 let myName = "";
 let roomCode = "";
+let activeRoomId = "";
 let isHost = false;
 let isCoHost = false;
 let joinedConfirmed = false;
-let joinTimeoutId = null;
+let hostPin = "0000";
 
-let secretAnswer = "";
+let joinTimeoutId = null;
+let joinRetryId = null;
+let heartbeatId = null;
 let timerId = null;
 let nextId = null;
+let secretAnswer = "";
 let customQueue = [];
 
 let state = {
   phase: "lobby",
   roomCode: "",
-  settings: { rounds: 5, duration: 45, category: "all", chaos: "hard", pin: "0000" },
+  roomId: "",
+  updatedAt: 0,
+  settings: { rounds: 5, duration: 45, category: "all", chaos: "hard" },
   players: [],
   roundIndex: 0,
   totalRounds: 5,
@@ -826,13 +912,116 @@ let state = {
   used: []
 };
 
-function topicToHost(code) { return `${TOPIC_ROOT}/${code}/toHost`; }
-function topicState(code) { return `${TOPIC_ROOT}/${code}/state`; }
-function topicToast(code, pid) { return `${TOPIC_ROOT}/${code}/toast/${pid}`; }
+function tState(code) { return `${TOPIC_ROOT}/${code}/state`; }
+function tJoinWild(code) { return `${TOPIC_ROOT}/${code}/join/+`; }
+function tJoin(code, pid) { return `${TOPIC_ROOT}/${code}/join/${pid}`; }
+function tAct(code) { return `${TOPIC_ROOT}/${code}/act`; }
+function tToast(code, pid) { return `${TOPIC_ROOT}/${code}/toast/${pid}`; }
 
-function sendToHost(payload) {
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = src;
+    s.onload = resolve;
+    s.onerror = reject;
+    document.head.appendChild(s);
+  });
+}
+
+function ensureMqtt() {
+  if (window.mqtt) return Promise.resolve();
+  if (!mqttLoadPromise) {
+    mqttLoadPromise = loadScript("https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js")
+      .catch(() => loadScript("https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"));
+  }
+  return mqttLoadPromise;
+}
+
+function setSrvStatus(kind, text) {
+  const dot = document.getElementById("srvDot");
+  const txt = document.getElementById("srvText");
+  dot.className = "srv-dot" + (kind === "ok" ? " ok" : kind === "err" ? " err" : "");
+  txt.textContent = text;
+}
+
+function connectToBroker(idx, timeoutMs = 5500) {
+  return new Promise((resolve, reject) => {
+    const b = BROKERS[idx];
+    if (!b) return reject(new Error("無效線路"));
+
+    const c = window.mqtt.connect(b.url, {
+      clientId: "cc2_" + Math.random().toString(16).slice(2, 10),
+      protocolVersion: 4, // MQTT 3.1.1：跨平台/跨伺服器相容性最高
+      clean: true,
+      connectTimeout: timeoutMs,
+      reconnectPeriod: 0
+    });
+
+    let done = false;
+    const to = setTimeout(() => {
+      if (done) return;
+      done = true;
+      try { c.end(true); } catch (e) {}
+      reject(new Error(`${b.name} 連線逾時`));
+    }, timeoutMs);
+
+    c.on("connect", () => {
+      if (done) return;
+      done = true;
+      clearTimeout(to);
+      c.options.reconnectPeriod = 2500; // 成功連上後才開啟自動重連
+      c.on("message", onMqttMessage);
+      resolve(c);
+    });
+
+    c.on("error", (err) => {
+      if (done) return;
+      done = true;
+      clearTimeout(to);
+      try { c.end(true); } catch (e) {}
+      reject(err || new Error(`${b.name} 錯誤`));
+    });
+  });
+}
+
+async function getOrConnectBroker(targetIdx, msgFn) {
+  await ensureMqtt();
+  if (client && client.connected && currentBrokerIdx === targetIdx) {
+    return client;
+  }
+  if (client) {
+    try { client.end(true); } catch (e) {}
+    client = null;
+    currentBrokerIdx = -1;
+  }
+  if (msgFn) msgFn(`正在連接 ${BROKERS[targetIdx].name}...`);
+  const c = await connectToBroker(targetIdx, 6000);
+  client = c;
+  currentBrokerIdx = targetIdx;
+  setSrvStatus("ok", `已連上多人伺服器（${BROKERS[targetIdx].name}）`);
+  return c;
+}
+
+async function probeServers() {
+  setSrvStatus("", "正在檢查多人連線伺服器...");
+  try {
+    await ensureMqtt();
+  } catch (e) {
+    setSrvStatus("err", "無法載入連線元件（請確認有網路後重新整理，點擊重試）");
+    return;
+  }
+  for (let i = 0; i < BROKERS.length; i++) {
+    try {
+      await getOrConnectBroker(i);
+      return;
+    } catch (e) {}
+  }
+  setSrvStatus("err", "3 條線路都無法連線（可能被 Wi-Fi 防火牆擋住，建議改用手機 4G/5G，點此重試）");
+}
+
+function sendAct(payload) {
   if (!client || !client.connected || !roomCode) return;
-  client.publish(topicToHost(roomCode), JSON.stringify({ ...payload, from: myId }));
+  client.publish(tAct(roomCode), JSON.stringify({ ...payload, from: myId }), { qos: 0 });
 }
 
 /* =========================================================
@@ -843,12 +1032,17 @@ function toast(msg) {
   t.textContent = msg;
   t.style.display = "block";
   clearTimeout(t._t);
-  t._t = setTimeout(() => t.style.display = "none", 2600);
+  t._t = setTimeout(() => t.style.display = "none", 3000);
 }
 
 function showView(id) {
   document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
   document.getElementById(id).classList.add("active");
+}
+
+function cleanRoomCode(raw) {
+  const half = String(raw || "").replace(/[\uFF10-\uFF19]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
+  return half.replace(/\D/g, "").slice(0, 5);
 }
 
 function norm(s) { return (s || "").trim().toLowerCase().replace(/[\s\p{P}]/gu, ""); }
@@ -862,11 +1056,26 @@ function shuffle(a) {
   return b;
 }
 
+function copyText(text, okMsg) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => toast(okMsg)).catch(() => fallbackCopy(text, okMsg));
+  } else fallbackCopy(text, okMsg);
+}
+
+function fallbackCopy(text, okMsg) {
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand("copy"); toast(okMsg); } catch (e) { toast(`房號：${text}`); }
+  ta.remove();
+}
+
 function copyRoomCode() {
   if (!roomCode) return;
-  navigator.clipboard?.writeText(roomCode).then(() => {
-    toast(`已複製房號 #${roomCode}，快傳給朋友輸入加入！`);
-  }).catch(() => toast(`房號：${roomCode}`));
+  copyText(roomCode, `已複製房號 #${roomCode}，快傳給朋友一起玩！`);
 }
 
 function toggleSave(btn) {
@@ -893,6 +1102,7 @@ function refreshHostAccess() {
   document.getElementById("hostRoleBadge").textContent =
     !roomCode ? "開房前預設" : isHost ? "👑 房間房主" : isCoHost ? "🔑 共同房主" : "👀 玩家檢視";
   document.getElementById("coHostUnlock").style.display = (roomCode && !allow) ? "block" : "none";
+  document.getElementById("pinSettingWrap").style.display = (!roomCode || isHost) ? "block" : "none";
   ["sRounds","sTime","sCat","sChaos","sPin","cAns","cCat","cPieces"].forEach(id => {
     document.getElementById(id).disabled = !allow;
   });
@@ -904,12 +1114,22 @@ function syncSettings() {
     rounds: parseInt(document.getElementById("sRounds").value, 10),
     duration: parseInt(document.getElementById("sTime").value, 10),
     category: document.getElementById("sCat").value,
-    chaos: document.getElementById("sChaos").value,
-    pin: document.getElementById("sPin").value.trim() || "0000"
+    chaos: document.getElementById("sChaos").value
   };
-  if (!roomCode) { state.settings = cfg; return; }
-  if (isHost) { state.settings = cfg; broadcast(); toast("設定已同步給房間所有人"); }
-  else if (isCoHost) sendToHost({ type: "SET", cfg });
+  const pinVal = document.getElementById("sPin").value.trim() || "0000";
+  if (!roomCode) {
+    state.settings = cfg;
+    hostPin = pinVal;
+    return;
+  }
+  if (isHost) {
+    state.settings = cfg;
+    hostPin = pinVal;
+    broadcast(true);
+    toast("設定已同步給房間所有人");
+  } else if (isCoHost) {
+    sendAct({ type: "SET", cfg });
+  }
 }
 
 function addCustomQ() {
@@ -925,7 +1145,7 @@ function addCustomQ() {
     document.getElementById("customCountTxt").textContent = `目前自訂題數：${customQueue.length} 題`;
     toast(`已加入自訂題「${ans}」`);
   } else if (isCoHost) {
-    sendToHost({ type: "ADD_Q", q });
+    sendAct({ type: "ADD_Q", q });
     toast(`已送出自訂題「${ans}」`);
   }
   document.getElementById("cAns").value = "";
@@ -934,16 +1154,16 @@ function addCustomQ() {
 
 function requestCoHost() {
   const pin = document.getElementById("pinTry").value.trim();
-  if (pin) sendToHost({ type: "UNLOCK", pin });
+  if (pin) sendAct({ type: "UNLOCK", pin });
 }
 
 function sendHostAction(act) {
   if (isHost) doHostAction(act);
-  else if (isCoHost) sendToHost({ type: "ACT", act });
+  else if (isCoHost) sendAct({ type: "ACT", act });
 }
 
 /* =========================================================
-   5. 開房間 / 加入房間（穩定連線版）
+   5. 開房間 / 加入房間（自動配對線路 + 房間保留）
 ========================================================= */
 function getNick() {
   let n = document.getElementById("nickInput").value.trim();
@@ -954,147 +1174,272 @@ function getNick() {
   return n;
 }
 
-function createRoom() {
-  if (typeof mqtt === "undefined") {
-    return toast("網路元件載入中或無網路，請重新整理頁面！");
-  }
+async function createRoom() {
   myName = getNick();
   const btn = document.getElementById("btnCreate");
   btn.disabled = true;
-  btn.textContent = "連線伺服器建立房間中...";
+  btn.textContent = "建立房間中...";
 
-  if (client) { client.end(true); client = null; }
-  roomCode = String(Math.floor(10000 + Math.random() * 90000));
-  isHost = true;
-  isCoHost = false;
-
-  client = mqtt.connect(BROKER_URL, {
-    clientId: "cc_host_" + Math.random().toString(16).slice(2, 10),
-    clean: true,
-    connectTimeout: 8000
-  });
-
-  client.on("connect", () => {
-    client.subscribe(topicToHost(roomCode), (err) => {
-      if (err) {
-        btn.disabled = false;
-        btn.textContent = "建立多人房間";
-        return toast("建立房間失敗，請重試");
-      }
-      state = {
-        phase: "lobby",
-        roomCode,
-        settings: {
-          rounds: parseInt(document.getElementById("sRounds").value, 10),
-          duration: parseInt(document.getElementById("sTime").value, 10),
-          category: document.getElementById("sCat").value,
-          chaos: document.getElementById("sChaos").value,
-          pin: document.getElementById("sPin").value.trim() || "0000"
-        },
-        players: [{ id: myId, name: myName, score: 0, isHost: true, isCoHost: false, guessed: false }],
-        roundIndex: 0,
-        totalRounds: 5,
-        round: null,
-        messages: [],
-        used: []
-      };
-      onConnectedUI();
-      broadcast();
-      toast(`房間 #${roomCode} 建立成功！快給朋友房號`);
-      btn.disabled = false;
-      btn.textContent = "建立多人房間";
-    });
-  });
-
-  client.on("message", (topic, payload) => {
-    if (topic === topicToHost(roomCode)) {
-      try { onHostData(JSON.parse(payload.toString())); } catch (e) {}
-    }
-  });
-
-  client.on("error", () => {
+  try {
+    await ensureMqtt();
+  } catch (e) {
     btn.disabled = false;
     btn.textContent = "建立多人房間";
-    toast("連線伺服器失敗，請檢查網路狀態");
+    return toast("網路元件載入失敗，請檢查網路並重新整理");
+  }
+
+  let connectedIdx = -1;
+  // 若已有連線就直接重用，否則依序嘗試 3 條線路
+  if (client && client.connected && currentBrokerIdx >= 0) {
+    connectedIdx = currentBrokerIdx;
+  } else {
+    for (let i = 0; i < BROKERS.length; i++) {
+      try {
+        btn.textContent = `連線 ${BROKERS[i].name}...`;
+        await getOrConnectBroker(i);
+        connectedIdx = i;
+        break;
+      } catch (e) {}
+    }
+  }
+
+  if (connectedIdx < 0) {
+    btn.disabled = false;
+    btn.textContent = "建立多人房間";
+    setSrvStatus("err", "3 條線路皆無法連線（建議切換手機 4G/5G 再試）");
+    return toast("目前網路擋住多人連線伺服器，請切換手機 4G/5G 後重試！");
+  }
+
+  // 第 1 碼對應線路編號 (1/2/3)，朋友填房號時自動連到同一條線路！
+  roomCode = String(connectedIdx + 1) + String(Math.floor(1000 + Math.random() * 9000));
+  activeRoomId = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  isHost = true;
+  isCoHost = false;
+  joinedConfirmed = true;
+  hostPin = document.getElementById("sPin").value.trim() || "0000";
+
+  state = {
+    phase: "lobby",
+    roomCode,
+    roomId: activeRoomId,
+    updatedAt: Date.now(),
+    settings: {
+      rounds: parseInt(document.getElementById("sRounds").value, 10),
+      duration: parseInt(document.getElementById("sTime").value, 10),
+      category: document.getElementById("sCat").value,
+      chaos: document.getElementById("sChaos").value
+    },
+    players: [{ id: myId, name: myName, score: 0, isHost: true, isCoHost: false, guessed: false }],
+    roundIndex: 0,
+    totalRounds: 5,
+    round: null,
+    messages: [],
+    used: []
+  };
+
+  client.subscribe([tJoinWild(roomCode), tAct(roomCode)], { qos: 1 }, (err) => {
+    btn.disabled = false;
+    btn.textContent = "建立多人房間";
+    if (err) {
+      roomCode = "";
+      isHost = false;
+      return toast("建立房間頻道失敗，請再試一次");
+    }
+    onConnectedUI();
+    broadcast(true);
+    startHeartbeat();
+    toast(`房間 #${roomCode} 建立成功！（${BROKERS[connectedIdx].name}）`);
   });
 }
 
-function joinRoom() {
-  if (typeof mqtt === "undefined") {
-    return toast("網路元件載入中或無網路，請重新整理頁面！");
-  }
+function startHeartbeat() {
+  clearInterval(heartbeatId);
+  heartbeatId = setInterval(() => {
+    if (isHost && roomCode && client && client.connected) {
+      state.updatedAt = Date.now();
+      client.publish(tState(roomCode), JSON.stringify(state), { retain: true, qos: 0 });
+    }
+  }, 15000);
+}
+
+async function joinRoom() {
   myName = getNick();
-  const code = document.getElementById("joinInput").value.trim();
-  if (!/^\d{5}$/.test(code)) return toast("請輸入正確的 5 碼數字房號！");
+  const code = cleanRoomCode(document.getElementById("joinInput").value);
+  document.getElementById("joinInput").value = code;
+  const msg = document.getElementById("connMsg");
+
+  if (code.length !== 5) {
+    msg.textContent = "請輸入完整的 5 碼數字房號（例如 14829）";
+    return toast("請輸入 5 碼數字房號！");
+  }
+
+  const first = parseInt(code[0], 10);
+  const targetIdx = (first >= 1 && first <= BROKERS.length) ? (first - 1) : 0;
 
   const btn = document.getElementById("btnJoin");
-  const msg = document.getElementById("connMsg");
   btn.disabled = true;
-  msg.textContent = "1/2 正在連線伺服器...";
+  msg.textContent = `1/2 正在連上 ${BROKERS[targetIdx].name}...`;
 
-  if (client) { client.end(true); client = null; }
+  clearTimeout(joinTimeoutId);
+  clearInterval(joinRetryId);
   roomCode = code;
+  activeRoomId = "";
   isHost = false;
   isCoHost = false;
   joinedConfirmed = false;
 
-  client = mqtt.connect(BROKER_URL, {
-    clientId: "cc_guest_" + Math.random().toString(16).slice(2, 10),
-    clean: true,
-    connectTimeout: 8000
+  try {
+    await getOrConnectBroker(targetIdx, (txt) => { msg.textContent = `1/2 ${txt}`; });
+  } catch (e) {
+    btn.disabled = false;
+    roomCode = "";
+    msg.textContent = `連不上 ${BROKERS[targetIdx].name}。\n可能是你的 Wi-Fi / 網路擋住連線，請改用手機 4G/5G 後再試一次！`;
+    setSrvStatus("err", `無法連上 ${BROKERS[targetIdx].name}（點擊重試）`);
+    return toast("伺服器連線失敗，請切換網路再試");
+  }
+
+  msg.textContent = `2/2 已連上 ${BROKERS[targetIdx].name}，正在尋找房號 #${code}...`;
+
+  client.subscribe([tState(code), tToast(code, myId)], { qos: 1 }, (err) => {
+    if (err) {
+      btn.disabled = false;
+      roomCode = "";
+      msg.textContent = "訂閱房間失敗，請重試。";
+      return;
+    }
+    // 補發一次 PING，萬一伺服器剛重啟也能喚醒房主重發狀態
+    sendAct({ type: "PING" });
   });
 
-  client.on("connect", () => {
-    msg.textContent = `2/2 已連上伺服器，正在加入房間 #${roomCode}...`;
-    client.subscribe([topicState(roomCode), topicToast(roomCode, myId)], () => {
-      sendToHost({ type: "JOIN", name: myName });
-      // 若 2 秒還沒收到回應，再補發一次
-      setTimeout(() => {
-        if (!joinedConfirmed && client && client.connected) {
-          sendToHost({ type: "JOIN", name: myName });
-        }
-      }, 2000);
-    });
+  joinTimeoutId = setTimeout(() => {
+    if (!joinedConfirmed) {
+      btn.disabled = false;
+      msg.textContent =
+        `已連上 ${BROKERS[targetIdx].name}，但找不到房號 #${code}！\n` +
+        `請確認：\n① 房主與朋友開的都是同一份「v2.0」檔案\n② 房號 5 位數完全正確（目前輸入 ${code}）\n③ 房主還留在房間內沒有關閉網頁`;
+      toast("找不到房間 #" + code);
+      try { client.unsubscribe([tState(code), tToast(code, myId)]); } catch (e) {}
+      roomCode = "";
+    }
+  }, 8000);
+}
 
-    clearTimeout(joinTimeoutId);
-    joinTimeoutId = setTimeout(() => {
-      if (!joinedConfirmed) {
-        btn.disabled = false;
-        msg.textContent = "找不到此房間！請確認 5 碼房號是否正確，且房主還留在頁面上。";
-        toast("無法加入房間 #" + roomCode);
-        if (client) { client.end(true); client = null; }
+function publishGuestJoin() {
+  if (!client || !client.connected || !roomCode || !activeRoomId || isHost) return;
+  client.publish(
+    tJoin(roomCode, myId),
+    JSON.stringify({ id: myId, name: myName, roomId: activeRoomId, ts: Date.now() }),
+    { retain: true, qos: 1 }
+  );
+  sendAct({ type: "PING" });
+}
+
+function onMqttMessage(topic, payload) {
+  if (!roomCode) return;
+  const raw = payload.toString().trim();
+
+  if (isHost) {
+    const joinPrefix = `${TOPIC_ROOT}/${roomCode}/join/`;
+    if (topic.startsWith(joinPrefix)) {
+      const pid = topic.slice(joinPrefix.length);
+      if (!pid || pid === myId) return;
+      if (!raw) {
+        const leaving = state.players.find(x => x.id === pid);
+        if (leaving) {
+          state.players = state.players.filter(x => x.id !== pid);
+          addSys(`${leaving.name} 離開了房間`);
+          broadcast(true);
+        }
+        return;
+      }
+      try {
+        const j = JSON.parse(raw);
+        if (!j || j.roomId !== state.roomId) return;
+        if (j.ts && Date.now() - j.ts > ROOM_TTL_MS) return;
+        if (j.left) {
+          const leaving = state.players.find(x => x.id === pid);
+          if (leaving) {
+            state.players = state.players.filter(x => x.id !== pid);
+            addSys(`${leaving.name} 離開了房間`);
+            broadcast(true);
+          }
+          return;
+        }
+        if (!state.players.some(p => p.id === pid)) {
+          const nm = (j.name || "玩家").slice(0, 12);
+          state.players.push({ id: pid, name: nm, score: 0, isHost: false, isCoHost: false, guessed: false });
+          addSys(`✦ ${nm} 加入了房間！`);
+          broadcast(true);
+        } else {
+          // 已在名單但可能剛重連，確保對方拿到最新狀態
+          broadcast(false);
+        }
+      } catch (e) {}
+      return;
+    }
+
+    if (topic === tAct(roomCode)) {
+      try { onHostAct(JSON.parse(raw)); } catch (e) {}
+    }
+    return;
+  }
+
+  // 玩家端
+  if (topic === tState(roomCode)) {
+    if (!raw) {
+      if (joinedConfirmed) {
+        toast("房主已關閉房間");
+        leaveRoom();
+      } else {
+        clearTimeout(joinTimeoutId);
+        document.getElementById("btnJoin").disabled = false;
+        document.getElementById("connMsg").textContent = "這個房間已經關閉了，請向房主確認最新房號！";
+        try { client.unsubscribe([tState(roomCode), tToast(roomCode, myId)]); } catch (e) {}
         roomCode = "";
       }
-    }, 6500);
-  });
+      return;
+    }
 
-  client.on("message", (topic, payload) => {
     try {
-      const data = JSON.parse(payload.toString());
-      if (topic === topicState(roomCode)) {
-        if (!joinedConfirmed) {
-          joinedConfirmed = true;
-          clearTimeout(joinTimeoutId);
-          btn.disabled = false;
-          msg.textContent = "";
-          onConnectedUI();
-          toast(`成功加入房間 #${roomCode}！`);
-        }
-        state = data;
-        const me = state.players.find(p => p.id === myId);
-        if (me) isCoHost = !!me.isCoHost;
-        render();
-      } else if (topic === topicToast(roomCode, myId)) {
-        toast(data.text);
-      }
-    } catch (e) {}
-  });
+      const data = JSON.parse(raw);
+      if (data.roomCode !== roomCode || !data.roomId) return;
+      if (data.updatedAt && Date.now() - data.updatedAt > ROOM_TTL_MS) return;
 
-  client.on("error", () => {
-    clearTimeout(joinTimeoutId);
-    btn.disabled = false;
-    msg.textContent = "伺服器連線異常，請重試。";
-  });
+      state = data;
+      const firstEnter = !joinedConfirmed;
+      if (firstEnter) {
+        joinedConfirmed = true;
+        activeRoomId = data.roomId;
+        clearTimeout(joinTimeoutId);
+        document.getElementById("btnJoin").disabled = false;
+        document.getElementById("connMsg").textContent = "";
+        onConnectedUI();
+        publishGuestJoin();
+        toast(`成功進入房間 #${roomCode}！`);
+
+        // 若房主剛好在背景切畫面，每隔 3 秒補送一次直到出現在名單中（最多 4 次）
+        let tries = 0;
+        clearInterval(joinRetryId);
+        joinRetryId = setInterval(() => {
+          tries++;
+          if (!roomCode || state.players.some(p => p.id === myId) || tries >= 4) {
+            clearInterval(joinRetryId);
+            return;
+          }
+          publishGuestJoin();
+        }, 3000);
+      }
+
+      const me = state.players.find(p => p.id === myId);
+      if (me) {
+        isCoHost = !!me.isCoHost;
+        clearInterval(joinRetryId);
+      }
+      render();
+    } catch (e) {}
+  } else if (topic === tToast(roomCode, myId)) {
+    try { toast(JSON.parse(raw).text); } catch (e) {}
+  }
 }
 
 function onConnectedUI() {
@@ -1106,40 +1451,72 @@ function onConnectedUI() {
 
 function leaveRoom() {
   clearInterval(timerId);
+  clearInterval(heartbeatId);
+  clearInterval(joinRetryId);
   clearTimeout(nextId);
   clearTimeout(joinTimeoutId);
-  if (!isHost && client && client.connected && roomCode) {
-    sendToHost({ type: "LEAVE" });
-  }
-  if (client) { client.end(true); client = null; }
+
+  const c = client;
+  const code = roomCode;
+  const wasHost = isHost;
+
   isHost = false;
   isCoHost = false;
   joinedConfirmed = false;
+  activeRoomId = "";
   roomCode = "";
+
+  if (c && c.connected && code) {
+    if (wasHost) {
+      c.publish(tState(code), "", { retain: true, qos: 0 });
+      try { c.unsubscribe([tJoinWild(code), tAct(code)]); } catch (e) {}
+    } else {
+      c.publish(tJoin(code, myId), "", { retain: true, qos: 0 });
+      try { c.unsubscribe([tState(code), tToast(code, myId)]); } catch (e) {}
+    }
+  }
+
   document.getElementById("roomBadge").style.display = "none";
   document.getElementById("leaveBtn").style.display = "none";
+  document.getElementById("syncNotice").style.display = "none";
   showView("vHome");
   refreshHostAccess();
 }
 
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && roomCode && client && client.connected) {
+    if (isHost) {
+      state.updatedAt = Date.now();
+      client.publish(tState(roomCode), JSON.stringify(state), { retain: true, qos: 0 });
+    } else if (joinedConfirmed && !state.players.some(p => p.id === myId)) {
+      publishGuestJoin();
+    }
+  }
+});
+
 window.addEventListener("beforeunload", () => {
-  if (!isHost && client && client.connected && roomCode) {
-    sendToHost({ type: "LEAVE" });
+  if (client && client.connected && roomCode) {
+    if (isHost) {
+      client.publish(tState(roomCode), "", { retain: true, qos: 0 });
+    } else {
+      client.publish(tJoin(roomCode, myId), "", { retain: true, qos: 0 });
+    }
   }
 });
 
 /* =========================================================
    6. 房主邏輯與狀態廣播
 ========================================================= */
-function broadcast() {
-  if (!isHost || !client || !client.connected) return;
-  client.publish(topicState(roomCode), JSON.stringify(state));
+function broadcast(important = false) {
+  if (!isHost || !client || !client.connected || !roomCode) return;
+  state.updatedAt = Date.now();
+  client.publish(tState(roomCode), JSON.stringify(state), { retain: true, qos: important ? 1 : 0 });
   render();
 }
 
 function sendToastTo(pid, text) {
   if (!isHost || !client || !client.connected) return;
-  client.publish(topicToast(roomCode, pid), JSON.stringify({ text }));
+  client.publish(tToast(roomCode, pid), JSON.stringify({ text }), { qos: 0 });
 }
 
 function addSys(text, type = "sys") {
@@ -1147,41 +1524,40 @@ function addSys(text, type = "sys") {
   if (state.messages.length > 60) state.messages.shift();
 }
 
-function onHostData(d) {
-  if (!isHost || !d || !d.from) return;
+function onHostAct(d) {
+  if (!isHost || !d) return;
+  if (d.type === "PING") {
+    broadcast(false);
+    return;
+  }
+  if (!d.from) return;
   const pid = d.from;
 
-  if (d.type === "JOIN") {
-    const nm = (d.name || "玩家").slice(0, 12);
-    if (!state.players.some(p => p.id === pid)) {
-      state.players.push({ id: pid, name: nm, score: 0, isHost: false, isCoHost: false, guessed: false });
-      addSys(`✦ ${nm} 加入了房間！`);
-    }
-    broadcast();
-  } else if (d.type === "LEAVE") {
-    const p = state.players.find(x => x.id === pid);
-    if (p) {
-      state.players = state.players.filter(x => x.id !== pid);
-      addSys(`${p.name} 離開了房間`);
-      broadcast();
-    }
-  } else if (d.type === "GUESS") {
+  if (d.type === "GUESS") {
     handleGuess(pid, d.text);
   } else if (d.type === "LIKE") {
-    if (state.round) { state.round.likes++; broadcast(); }
+    if (state.round) { state.round.likes++; broadcast(false); }
   } else if (d.type === "UNLOCK") {
-    if (d.pin === state.settings.pin) {
+    if (d.pin === hostPin) {
       const p = state.players.find(x => x.id === pid);
       if (p) {
         p.isCoHost = true;
         sendToastTo(pid, "👑 已開啟共同房主模式！");
         addSys(`👑 ${p.name} 開啟了房主控場模式`);
-        broadcast();
+        broadcast(true);
       }
     } else sendToastTo(pid, "密碼錯誤");
   } else if (d.type === "SET") {
     const p = state.players.find(x => x.id === pid);
-    if (p && p.isCoHost) { state.settings = d.cfg; broadcast(); }
+    if (p && p.isCoHost && d.cfg) {
+      state.settings = {
+        rounds: parseInt(d.cfg.rounds, 10) || 5,
+        duration: parseInt(d.cfg.duration, 10) || 45,
+        category: d.cfg.category || "all",
+        chaos: d.cfg.chaos === "insane" ? "insane" : "hard"
+      };
+      broadcast(true);
+    }
   } else if (d.type === "ADD_Q") {
     const p = state.players.find(x => x.id === pid);
     if (p && p.isCoHost && d.q) {
@@ -1201,18 +1577,18 @@ function doHostAction(act) {
     state.round.pieces = makePieces(raw, state.settings.chaos);
     state.round.decoys = makeDecoys(state.settings.chaos);
     addSys("🔀 房主重新打亂了馬賽克畫布！");
-    broadcast();
+    broadcast(true);
   } else if (act === "hint" && state.round) {
     state.round.hintLevel = Math.min(2, state.round.hintLevel + 1);
     addSys("💡 房主發送了額外提示！");
-    broadcast();
+    broadcast(true);
   } else if (act === "skip" && state.phase === "playing") {
     revealRound();
   } else if (act === "end") {
     clearInterval(timerId);
     clearTimeout(nextId);
     state.phase = "podium";
-    broadcast();
+    broadcast(true);
   }
 }
 
@@ -1272,7 +1648,7 @@ function nextRound() {
 
   if (state.roundIndex >= state.totalRounds) {
     state.phase = "podium";
-    broadcast();
+    broadcast(true);
     return;
   }
 
@@ -1297,7 +1673,7 @@ function nextRound() {
   };
 
   addSys(`━━ 第 ${state.roundIndex} / ${state.totalRounds} 回合（${q.category}）開始！ ━━`);
-  broadcast();
+  broadcast(true);
 
   timerId = setInterval(() => {
     if (!state.round || state.phase !== "playing") return;
@@ -1306,7 +1682,7 @@ function nextRound() {
     if (state.round.timeLeft === 12 && state.round.hintLevel < 2) state.round.hintLevel = 2;
 
     if (state.round.timeLeft <= 0) revealRound();
-    else broadcast();
+    else broadcast(false);
   }, 1000);
 }
 
@@ -1320,7 +1696,7 @@ function handleGuess(pid, raw) {
   if (state.phase !== "playing" || p.guessed) {
     state.messages.push({ type: "chat", sender: p.name, text: txt });
     if (state.messages.length > 60) state.messages.shift();
-    broadcast();
+    broadcast(false);
     return;
   }
 
@@ -1332,7 +1708,7 @@ function handleGuess(pid, raw) {
     p.score += base + bonus;
 
     addSys(`🎉 ${p.name} 猜對了！（第 ${cnt} 位・+${base + bonus} 分）`, "ok");
-    broadcast();
+    broadcast(true);
 
     if (state.players.every(x => x.guessed)) {
       clearInterval(timerId);
@@ -1341,7 +1717,7 @@ function handleGuess(pid, raw) {
   } else {
     state.messages.push({ type: "chat", sender: p.name, text: txt });
     if (state.messages.length > 60) state.messages.shift();
-    broadcast();
+    broadcast(false);
   }
 }
 
@@ -1351,7 +1727,7 @@ function revealRound() {
   state.phase = "reveal";
   state.round.reveal = secretAnswer;
   addSys(`✨ 本回合正解：【${secretAnswer}】`);
-  broadcast();
+  broadcast(true);
   nextId = setTimeout(nextRound, 4000);
 }
 
@@ -1359,7 +1735,7 @@ function backToLobby() {
   if (!isHost) return toast("請等待房主返回大廳");
   state.phase = "lobby";
   state.round = null;
-  broadcast();
+  broadcast(true);
 }
 
 /* =========================================================
@@ -1372,15 +1748,15 @@ function submitGuess(e) {
   if (!txt) return;
   inp.value = "";
   if (isHost) handleGuess(myId, txt);
-  else sendToHost({ type: "GUESS", text: txt });
+  else sendAct({ type: "GUESS", text: txt });
 }
 
 function sendLike() {
   const h = document.getElementById("heartSvg");
   h.setAttribute("fill", "currentColor");
   setTimeout(() => h.setAttribute("fill", "none"), 260);
-  if (isHost && state.round) { state.round.likes++; broadcast(); }
-  else sendToHost({ type: "LIKE" });
+  if (isHost && state.round) { state.round.likes++; broadcast(false); }
+  else sendAct({ type: "LIKE" });
 }
 
 /* =========================================================
@@ -1394,7 +1770,7 @@ function render() {
   document.getElementById("sTime").value = state.settings.duration;
   document.getElementById("sCat").value = state.settings.category;
   document.getElementById("sChaos").value = state.settings.chaos;
-  if (isHost || isCoHost) document.getElementById("sPin").value = state.settings.pin;
+  if (isHost) document.getElementById("sPin").value = hostPin;
   refreshHostAccess();
 
   if (state.phase === "lobby") { showView("vLobby"); renderLobby(); }
@@ -1403,17 +1779,22 @@ function render() {
 }
 
 function renderStories(elId) {
-  const sorted = [...state.players].sort((a, b) => b.score - a.score);
+  const list = [...state.players];
+  const synced = list.some(p => p.id === myId);
+  if (!isHost && !synced && myName) {
+    list.push({ id: myId, name: myName, score: 0, isHost: false, isCoHost: false, guessed: false, syncing: true });
+  }
+  const sorted = list.sort((a, b) => b.score - a.score);
   document.getElementById(elId).innerHTML = sorted.map(p => {
     const pin = p.isHost ? "👑" : p.isCoHost ? "🔑" : p.guessed ? "✓" : "";
     return `
       <div class="story">
-        <div class="story-ring ${p.isHost ? "host" : ""} ${p.guessed ? "ok" : ""}">
+        <div class="story-ring ${p.isHost ? "host" : ""} ${p.guessed ? "ok" : ""} ${p.syncing ? "syncing" : ""}">
           ${esc(p.name.slice(0, 1).toUpperCase())}
           ${pin ? `<span class="story-pin">${pin}</span>` : ""}
         </div>
-        <div class="story-name">${esc(p.name)}</div>
-        <div class="story-pts">${p.score} 分</div>
+        <div class="story-name">${esc(p.name)}${p.syncing ? "…" : ""}</div>
+        <div class="story-pts">${p.syncing ? "同步中" : p.score + " 分"}</div>
       </div>
     `;
   }).join("");
@@ -1421,6 +1802,12 @@ function renderStories(elId) {
 
 function renderLobby() {
   document.getElementById("lobbyCode").textContent = state.roomCode;
+  const lineIdx = parseInt(state.roomCode[0], 10);
+  document.getElementById("lobbyLineTag").textContent = (lineIdx >= 1 && lineIdx <= 3) ? `線路 ${lineIdx}` : "預設線路";
+
+  const synced = isHost || state.players.some(p => p.id === myId);
+  document.getElementById("syncNotice").style.display = synced ? "none" : "block";
+
   renderStories("lobbyStories");
   const s = state.settings;
   document.getElementById("lobbySummary").textContent =
@@ -1540,8 +1927,18 @@ function copyResult() {
     ...sorted.slice(0, 3).map((p, i) => `${["🥇","🥈","🥉"][i]} 第${i+1}名：${p.name}（${p.score} 分）`),
     `#拆猜ㄘㄞ`
   ].join("\n");
-  navigator.clipboard?.writeText(txt).then(() => toast("已複製 INS 戰績文字！"));
+  copyText(txt, "已複製 INS 戰績文字！");
 }
+
+// 頁面載入後自動檢查伺服器狀態，並支援網址 ?room=12345 自動填入
+window.addEventListener("load", () => {
+  const urlRoom = new URLSearchParams(location.search).get("room") || location.hash.replace("#", "");
+  if (urlRoom) {
+    const cleaned = cleanRoomCode(urlRoom);
+    if (cleaned.length === 5) document.getElementById("joinInput").value = cleaned;
+  }
+  probeServers();
+});
 </script>
 </body>
 </html>
