@@ -3,21 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>拆猜ㄘㄞ｜黑白馬賽克文字猜解派對</title>
-  <!-- 零設定多人連線 (WebRTC P2P) -->
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <title>拆猜ㄘㄞ｜黑白馬賽克多人文字猜解</title>
+  <!-- 改用高穩定度 WebSocket 即時通訊 (免設定、跨4G/5G/Wi-Fi不卡關) -->
+  <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
   <style>
     :root {
       --black: #0a0a0a;
-      --dark: #1c1c1c;
-      --gray-800: #2e2e2e;
-      --gray-600: #595959;
-      --gray-400: #999999;
+      --dark: #1d1d1d;
+      --gray-800: #333333;
+      --gray-600: #5c5c5c;
+      --gray-400: #9a9a9a;
       --gray-200: #dcdcdc;
-      --gray-100: #f0f0f0;
+      --gray-100: #efefef;
       --white: #ffffff;
-      --pixel-shadow: 4px 4px 0px #0a0a0a;
-      --pixel-shadow-sm: 2px 2px 0px #0a0a0a;
+      --shadow: 4px 4px 0px #0a0a0a;
+      --shadow-sm: 2px 2px 0px #0a0a0a;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -26,24 +26,22 @@
       font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", monospace, sans-serif;
       color: var(--black);
       min-height: 100vh;
-      /* 黑白灰馬賽克棋盤格背景 */
       background-color: var(--gray-100);
       background-image:
-        linear-gradient(45deg, #e2e2e2 25%, transparent 25%),
-        linear-gradient(-45deg, #e2e2e2 25%, transparent 25%),
-        linear-gradient(45deg, transparent 75%, #e2e2e2 75%),
-        linear-gradient(-45deg, transparent 75%, #e2e2e2 75%);
-      background-size: 28px 28px;
-      background-position: 0 0, 0 14px, 14px -14px, -14px 0;
+        linear-gradient(45deg, #e0e0e0 25%, transparent 25%),
+        linear-gradient(-45deg, #e0e0e0 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #e0e0e0 75%),
+        linear-gradient(-45deg, transparent 75%, #e0e0e0 75%);
+      background-size: 26px 26px;
+      background-position: 0 0, 0 13px, 13px -13px, -13px 0;
       display: flex;
       flex-direction: column;
     }
 
-    /* 頂部 INS 風格導覽列 */
     header {
       position: sticky;
       top: 0;
-      z-index: 50;
+      z-index: 60;
       background: var(--white);
       border-bottom: 3px solid var(--black);
       padding: 10px 16px;
@@ -57,66 +55,63 @@
     .brand {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 9px;
       font-weight: 900;
       font-size: 1.3rem;
       letter-spacing: 2px;
     }
 
-    .brand-logo {
+    .brand-icon {
       width: 34px;
       height: 34px;
       background: var(--black);
       color: var(--white);
       display: grid;
       place-items: center;
-      border: 2px solid var(--black);
       box-shadow: 2px 2px 0 var(--gray-400);
     }
 
-    .verified-badge {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
+    .verified {
       width: 18px;
       height: 18px;
+      border-radius: 50%;
       background: var(--black);
       color: var(--white);
-      border-radius: 50%;
+      display: inline-grid;
+      place-items: center;
     }
 
-    .header-actions {
+    .header-right {
       display: flex;
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
     }
 
-    .room-pill {
-      background: var(--gray-100);
-      border: 2px solid var(--black);
-      padding: 5px 10px;
-      font-weight: 800;
-      font-size: 0.88rem;
+    .room-badge {
       display: none;
       align-items: center;
       gap: 6px;
+      padding: 6px 11px;
+      border: 2px solid var(--black);
+      background: var(--gray-100);
+      font-weight: 900;
+      font-size: 0.88rem;
       cursor: pointer;
     }
-    .room-pill:hover { background: var(--gray-200); }
+    .room-badge:hover { background: var(--gray-200); }
 
-    /* 按鈕樣式 */
     .btn {
       font-family: inherit;
       font-weight: 800;
-      font-size: 0.92rem;
-      padding: 9px 15px;
+      font-size: 0.9rem;
+      padding: 9px 14px;
       border: 2px solid var(--black);
       background: var(--white);
       color: var(--black);
       cursor: pointer;
-      box-shadow: var(--pixel-shadow-sm);
-      transition: transform 0.08s, box-shadow 0.08s, background 0.15s;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.08s, box-shadow 0.08s;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -132,136 +127,65 @@
       box-shadow: 0 0 0 var(--black);
     }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-
-    .btn-dark {
-      background: var(--black);
-      color: var(--white);
-    }
+    .btn-dark { background: var(--black); color: var(--white); }
     .btn-dark:hover:not(:disabled) { background: var(--gray-800); }
+    .btn-host.active { background: var(--black); color: var(--white); }
 
-    .btn-host-toggle {
-      background: var(--gray-200);
-    }
-    .btn-host-toggle.active {
-      background: var(--black);
-      color: var(--white);
-    }
-
-    /* 主容器 */
     main {
       width: 100%;
-      max-width: 1080px;
+      max-width: 1060px;
       margin: 18px auto 40px;
       padding: 0 14px;
       flex: 1;
     }
 
-    /* 馬賽克卡片 */
     .card {
       background: var(--white);
       border: 3px solid var(--black);
-      box-shadow: var(--pixel-shadow);
+      box-shadow: var(--shadow);
       margin-bottom: 18px;
       overflow: hidden;
     }
-
-    .card-header {
-      padding: 12px 16px;
+    .card-hd {
+      padding: 11px 16px;
       border-bottom: 2px solid var(--black);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
       background: var(--gray-100);
-      gap: 10px;
-    }
-
-    .card-body { padding: 16px; }
-
-    /* INS 貼文卡片風格 */
-    .ins-user {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 800;
-      font-size: 0.95rem;
-    }
-    .ins-avatar {
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      border: 2px dashed var(--black);
-      padding: 2px;
-      display: grid;
-      place-items: center;
-      background: var(--white);
-      font-weight: 900;
-      font-size: 0.85rem;
-    }
-    .ins-actions {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 10px 14px;
-      border-top: 2px solid var(--black);
-      background: var(--white);
+      gap: 10px;
+      flex-wrap: wrap;
     }
-    .ins-icons-left { display: flex; gap: 14px; align-items: center; }
-    .ins-icon-btn {
-      background: none;
-      border: none;
-      cursor: pointer;
-      padding: 2px;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      font-weight: 800;
-      font-size: 0.85rem;
-      color: var(--black);
-    }
-    .ins-icon-btn:hover { opacity: 0.65; }
+    .card-bd { padding: 16px; }
 
-    /* 表單元素 */
-    .input, select, textarea {
+    .input, select {
       width: 100%;
       padding: 10px 12px;
       border: 2px solid var(--black);
       background: var(--white);
+      color: var(--black);
       font-family: inherit;
       font-size: 0.95rem;
       font-weight: 700;
-      color: var(--black);
       outline: none;
     }
-    .input:focus, select:focus, textarea:focus {
-      background: var(--gray-100);
-      box-shadow: inset 2px 2px 0 rgba(0,0,0,0.12);
-    }
+    .input:focus, select:focus { background: var(--gray-100); }
     label {
       display: block;
+      font-size: 0.82rem;
       font-weight: 800;
-      font-size: 0.85rem;
       margin-bottom: 5px;
       color: var(--gray-800);
     }
 
-    /* 畫面切換 */
     .view { display: none; }
     .view.active { display: block; }
 
-    /* 首頁雙欄 */
-    .home-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-      gap: 18px;
-    }
-
-    .mosaic-banner {
+    .hero {
       background: var(--black);
       color: var(--white);
-      padding: 26px 20px;
+      padding: 28px 18px;
       text-align: center;
-      position: relative;
-      overflow: hidden;
       border-bottom: 3px solid var(--black);
       background-image:
         linear-gradient(45deg, #1b1b1b 25%, transparent 25%),
@@ -271,20 +195,35 @@
       background-size: 20px 20px;
       background-position: 0 0, 0 10px, 10px -10px, -10px 0;
     }
-    .mosaic-banner h1 {
-      font-size: clamp(2rem, 5vw, 3rem);
+    .hero h1 {
+      font-size: clamp(2.1rem, 5vw, 3.1rem);
       letter-spacing: 8px;
       margin-bottom: 8px;
       text-shadow: 3px 3px 0 #555;
     }
-    .mosaic-banner p {
-      color: var(--gray-200);
-      font-size: 0.95rem;
-      font-weight: 600;
+    .hero p { color: var(--gray-200); font-size: 0.92rem; font-weight: 600; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 16px;
     }
 
-    /* INS 限時動態列 (玩家列表) */
-    .stories-bar {
+    .host-panel {
+      display: none;
+      border: 3px solid var(--black);
+      background: var(--white);
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+    .host-panel.open { display: block; }
+    .host-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+    }
+
+    .stories {
       display: flex;
       gap: 14px;
       overflow-x: auto;
@@ -292,118 +231,88 @@
       background: var(--white);
       border-bottom: 2px solid var(--black);
     }
-    .story-item {
+    .story {
       display: flex;
       flex-direction: column;
       align-items: center;
-      min-width: 68px;
+      min-width: 66px;
       text-align: center;
-      position: relative;
     }
     .story-ring {
-      width: 52px;
-      height: 52px;
+      width: 50px;
+      height: 50px;
       border-radius: 50%;
       border: 3px solid var(--black);
-      padding: 3px;
       display: grid;
       place-items: center;
-      background: var(--white);
       font-weight: 900;
-      font-size: 1.1rem;
+      font-size: 1.05rem;
+      background: var(--white);
       position: relative;
     }
-    .story-ring.host {
-      background: var(--black);
-      color: var(--white);
-    }
-    .story-ring.guessed {
-      border-style: double;
-      border-width: 5px;
-      background: var(--gray-200);
-    }
-    .story-crown {
-      position: absolute;
-      top: -10px;
-      right: -4px;
-      font-size: 0.9rem;
-    }
+    .story-ring.host { background: var(--black); color: var(--white); }
+    .story-ring.ok { border-style: double; border-width: 5px; background: var(--gray-200); }
+    .story-pin { position: absolute; top: -9px; right: -4px; font-size: 0.85rem; }
     .story-name {
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 800;
       margin-top: 4px;
-      max-width: 70px;
+      max-width: 68px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    .story-score {
-      font-size: 0.72rem;
-      color: var(--gray-600);
-      font-weight: 700;
-    }
+    .story-pts { font-size: 0.72rem; color: var(--gray-600); font-weight: 700; }
 
-    /* 房主設置面板 */
-    .host-panel {
-      display: none;
-      border: 3px solid var(--black);
-      background: var(--white);
-      box-shadow: var(--pixel-shadow);
-      margin-bottom: 18px;
-    }
-    .host-panel.open { display: block; }
-    .host-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-      gap: 12px;
-    }
-
-    /* 遊戲主區域 */
-    .game-layout {
+    .game-grid {
       display: grid;
       grid-template-columns: 1.65fr 1fr;
-      gap: 18px;
+      gap: 16px;
       align-items: start;
     }
-    @media (max-width: 820px) {
-      .game-layout { grid-template-columns: 1fr; }
+    @media (max-width: 820px) { .game-grid { grid-template-columns: 1fr; } }
+
+    .ins-user { display: flex; align-items: center; gap: 10px; font-weight: 800; }
+    .ins-ava {
+      width: 34px; height: 34px; border-radius: 50%;
+      border: 2px dashed var(--black);
+      display: grid; place-items: center;
+      font-weight: 900; font-size: 0.85rem; background: var(--white);
     }
 
-    /* 馬賽克文字拆解畫布 */
-    .puzzle-canvas {
+    .timer-wrap { height: 8px; background: var(--gray-200); border-bottom: 2px solid var(--black); }
+    .timer-fill { height: 100%; background: var(--black); width: 100%; transition: width 0.25s linear; }
+
+    .canvas {
       position: relative;
       width: 100%;
       height: 410px;
       background-color: #fafafa;
       background-image:
-        linear-gradient(to right, #e6e6e6 1px, transparent 1px),
-        linear-gradient(to bottom, #e6e6e6 1px, transparent 1px);
-      background-size: 24px 24px;
+        linear-gradient(to right, #e4e4e4 1px, transparent 1px),
+        linear-gradient(to bottom, #e4e4e4 1px, transparent 1px);
+      background-size: 22px 22px;
       overflow: hidden;
       user-select: none;
     }
-
-    .puzzle-piece {
+    .piece {
       position: absolute;
       font-family: "DFKai-SB", "BiauKai", "Noto Serif TC", "Songti TC", serif;
       line-height: 1;
-      padding: 2px 4px;
-      transition: transform 0.35s ease, left 0.35s ease, top 0.35s ease;
       pointer-events: none;
-      text-shadow: 1px 1px 0 rgba(255,255,255,0.85);
+      text-shadow: 1px 1px 0 rgba(255,255,255,0.9);
+      transition: left 0.35s ease, top 0.35s ease, transform 0.35s ease;
     }
-
-    .decoy-block {
+    .decoy {
       position: absolute;
       pointer-events: none;
       opacity: 0.22;
       border: 1px solid var(--black);
     }
-
-    .puzzle-overlay {
+    .overlay {
       position: absolute;
       inset: 0;
-      background: rgba(10, 10, 10, 0.88);
+      background: rgba(10,10,10,0.9);
       color: var(--white);
       display: none;
       flex-direction: column;
@@ -413,46 +322,48 @@
       padding: 20px;
       z-index: 10;
     }
-    .puzzle-overlay.show { display: flex; }
+    .overlay.show { display: flex; }
 
-    .timer-bar-wrap {
-      height: 8px;
-      background: var(--gray-200);
-      border-bottom: 2px solid var(--black);
-      width: 100%;
+    .ins-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-top: 2px solid var(--black);
+      background: var(--white);
     }
-    .timer-bar {
-      height: 100%;
-      background: var(--black);
-      width: 100%;
-      transition: width 0.25s linear;
+    .ins-left { display: flex; gap: 14px; align-items: center; }
+    .icon-btn {
+      background: none; border: none; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 5px;
+      font-weight: 800; font-size: 0.85rem; color: var(--black);
     }
+    .icon-btn:hover { opacity: 0.6; }
 
-    /* 聊天 / 搶答區 */
-    .chat-box {
+    .chat-log {
       height: 335px;
       overflow-y: auto;
       padding: 12px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 7px;
       background: #fcfcfc;
     }
-    .chat-msg {
+    .msg {
       font-size: 0.9rem;
       padding: 7px 10px;
       border: 1.5px solid var(--gray-200);
       background: var(--white);
       word-break: break-word;
     }
-    .chat-msg.sys {
+    .msg.sys {
       background: var(--gray-100);
       border-color: var(--black);
       font-weight: 800;
       text-align: center;
-      font-size: 0.84rem;
+      font-size: 0.83rem;
     }
-    .chat-msg.correct {
+    .msg.ok {
       background: var(--black);
       color: var(--white);
       border-color: var(--black);
@@ -467,11 +378,10 @@
       background: var(--gray-100);
     }
 
-    /* 頒獎台區 */
     .podium-stage {
       position: relative;
-      padding: 36px 16px 24px;
-      background: var(--white);
+      padding: 34px 14px 22px;
+      background-color: var(--white);
       background-image:
         linear-gradient(45deg, #efefef 25%, transparent 25%),
         linear-gradient(-45deg, #efefef 25%, transparent 25%),
@@ -482,129 +392,65 @@
       overflow: hidden;
       text-align: center;
     }
-
-    .podium-wrap {
+    .podium-row {
       display: flex;
       align-items: flex-end;
       justify-content: center;
       gap: 14px;
-      margin: 28px auto 12px;
-      max-width: 560px;
+      max-width: 540px;
+      margin: 26px auto 10px;
       position: relative;
       z-index: 2;
     }
+    .p-col { flex: 1; display: flex; flex-direction: column; align-items: center; }
+    .p-ava {
+      width: 54px; height: 54px; border-radius: 50%;
+      border: 3px solid var(--black); background: var(--white);
+      display: grid; place-items: center; font-weight: 900; font-size: 1.2rem;
+      margin-bottom: 6px; box-shadow: var(--shadow-sm);
+    }
+    .r1 .p-ava { width: 68px; height: 68px; background: var(--black); color: var(--white); font-size: 1.5rem; }
+    .p-name { font-weight: 900; font-size: 0.92rem; max-width: 115px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .p-pts { font-size: 0.78rem; font-weight: 800; color: var(--gray-600); margin-bottom: 8px; }
+    .p-step {
+      width: 100%; border: 3px solid var(--black); box-shadow: var(--shadow);
+      display: grid; place-items: center; font-weight: 900; font-size: 1.8rem;
+      animation: rise 0.65s ease-out both;
+    }
+    .r1 .p-step { height: 155px; background: var(--black); color: var(--white); }
+    .r2 .p-step { height: 115px; background: var(--gray-400); color: var(--black); }
+    .r3 .p-step { height: 85px; background: var(--gray-200); color: var(--black); }
 
-    .podium-col {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-    }
-
-    .podium-avatar {
-      width: 56px;
-      height: 56px;
-      border-radius: 50%;
-      border: 3px solid var(--black);
-      background: var(--white);
-      display: grid;
-      place-items: center;
-      font-weight: 900;
-      font-size: 1.25rem;
-      margin-bottom: 6px;
-      box-shadow: var(--pixel-shadow-sm);
-    }
-    .podium-col.rank-1 .podium-avatar {
-      width: 68px;
-      height: 68px;
-      background: var(--black);
-      color: var(--white);
-      font-size: 1.5rem;
-    }
-
-    .podium-name {
-      font-weight: 900;
-      font-size: 0.95rem;
-      margin-bottom: 2px;
-      max-width: 120px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .podium-pts {
-      font-size: 0.8rem;
-      font-weight: 800;
-      color: var(--gray-600);
-      margin-bottom: 8px;
-    }
-
-    .podium-block {
-      width: 100%;
-      border: 3px solid var(--black);
-      box-shadow: var(--pixel-shadow);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      font-weight: 900;
-      font-size: 1.8rem;
-      animation: riseUp 0.7s ease-out both;
-    }
-    .rank-1 .podium-block { height: 155px; background: var(--black); color: var(--white); }
-    .rank-2 .podium-block { height: 115px; background: var(--gray-400); color: var(--black); }
-    .rank-3 .podium-block { height: 85px; background: var(--gray-200); color: var(--black); }
-
-    @keyframes riseUp {
-      from { transform: translateY(40px); opacity: 0; }
+    @keyframes rise {
+      from { transform: translateY(36px); opacity: 0; }
       to { transform: translateY(0); opacity: 1; }
     }
-
-    /* 飄落馬賽克彩帶 */
-    .confetti-piece {
-      position: absolute;
-      top: -20px;
-      z-index: 1;
-      pointer-events: none;
+    .confetti {
+      position: absolute; top: -20px; z-index: 1; pointer-events: none;
       animation: fall linear infinite;
     }
-    @keyframes fall {
-      to { transform: translateY(460px) rotate(360deg); }
-    }
+    @keyframes fall { to { transform: translateY(460px) rotate(360deg); } }
 
     .tag {
-      display: inline-block;
-      padding: 2px 8px;
-      border: 1.5px solid var(--black);
-      font-size: 0.78rem;
-      font-weight: 800;
-      background: var(--white);
+      display: inline-block; padding: 2px 8px; border: 1.5px solid var(--black);
+      font-size: 0.76rem; font-weight: 800; background: var(--white); color: var(--black);
     }
     .tag-dark { background: var(--black); color: var(--white); }
 
     .toast {
-      position: fixed;
-      bottom: 22px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: var(--black);
-      color: var(--white);
-      padding: 10px 18px;
-      border: 2px solid var(--white);
-      box-shadow: var(--pixel-shadow);
-      font-weight: 800;
-      font-size: 0.9rem;
-      z-index: 999;
-      display: none;
+      position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
+      background: var(--black); color: var(--white); padding: 10px 18px;
+      border: 2px solid var(--white); box-shadow: var(--shadow);
+      font-weight: 800; font-size: 0.88rem; z-index: 999; display: none;
+      text-align: center;
     }
   </style>
 </head>
 <body>
 
-<!-- 頂部 INS 導覽列 -->
 <header>
   <div class="brand">
-    <div class="brand-logo" title="拆猜ㄘㄞ">
-      <!-- INS 相機 SVG -->
+    <div class="brand-icon" title="拆猜ㄘㄞ">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
         <rect x="2" y="2" width="20" height="20" rx="5"></rect>
         <circle cx="12" cy="12" r="4.5"></circle>
@@ -612,25 +458,24 @@
       </svg>
     </div>
     <span>拆猜ㄘㄞ</span>
-    <span class="verified-badge" title="官方認證馬賽克派對">
+    <span class="verified" title="認證派對">
       <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5">
         <polyline points="20 6 9 17 4 12"></polyline>
       </svg>
     </span>
   </div>
 
-  <div class="header-actions">
-    <div id="roomPill" class="room-pill" onclick="copyRoomCode()" title="點擊複製房號">
-      <span>房號 #<b id="headerRoomCode">-----</b></span>
+  <div class="header-right">
+    <div id="roomBadge" class="room-badge" onclick="copyRoomCode()" title="點擊複製房號">
+      <span>房號 #<b id="hdrCode">-----</b></span>
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
         <rect x="9" y="9" width="13" height="13" rx="2"></rect>
         <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
       </svg>
     </div>
 
-    <!-- 顯眼的房主模式開關 -->
-    <button id="hostModeBtn" class="btn btn-host-toggle" onclick="toggleHostPanel()">
-      👑 房主模式：<span id="hostModeState">關</span>
+    <button id="hostToggleBtn" class="btn btn-host" onclick="toggleHostPanel()">
+      👑 房主模式：<span id="hostToggleState">關</span>
     </button>
 
     <button id="leaveBtn" class="btn" style="display:none;" onclick="leaveRoom()">離開房間</button>
@@ -638,21 +483,20 @@
 </header>
 
 <main>
-  <!-- 房主設置面板 (隨時可開啟/收合) -->
+  <!-- 房主設置面板 -->
   <section id="hostPanel" class="host-panel">
-    <div class="card-header" style="background: var(--black); color: var(--white);">
+    <div class="card-hd" style="background:var(--black); color:var(--white);">
       <div style="display:flex; align-items:center; gap:8px; font-weight:900;">
         <span>👑 房主設置面板</span>
-        <span id="hostRoleTag" class="tag" style="color:var(--black);">尚未進入房間</span>
+        <span id="hostRoleBadge" class="tag">開房前預設</span>
       </div>
       <button class="btn" style="padding:4px 10px; font-size:0.8rem;" onclick="toggleHostPanel()">收合 ✕</button>
     </div>
-    <div class="card-body">
-      <!-- 若非房主，可輸入房主密碼解鎖共同房主權限 -->
-      <div id="guestUnlockBox" style="display:none; margin-bottom:14px; padding:12px; border:2px dashed var(--black); background:var(--gray-100);">
-        <div style="font-weight:800; margin-bottom:6px;">目前為一般玩家檢視模式（輸入房主密碼可接管／共同控場）</div>
+    <div class="card-bd">
+      <div id="coHostUnlock" style="display:none; margin-bottom:14px; padding:12px; border:2px dashed var(--black); background:var(--gray-100);">
+        <div style="font-weight:800; font-size:0.88rem; margin-bottom:6px;">目前為一般玩家檢視（輸入房主密碼可開啟共同房主權限）</div>
         <div style="display:flex; gap:8px; max-width:340px;">
-          <input id="unlockPinInput" class="input" placeholder="輸入房主密碼 (預設 0000)" />
+          <input id="pinTry" class="input" placeholder="房主密碼（預設 0000）" />
           <button class="btn btn-dark" onclick="requestCoHost()">解鎖</button>
         </div>
       </div>
@@ -660,16 +504,16 @@
       <div class="host-grid">
         <div>
           <label>回合數</label>
-          <select id="setRounds" onchange="syncHostSettings()">
-            <option value="3">3 回合（快節奏）</option>
-            <option value="5" selected>5 回合（標準）</option>
-            <option value="8">8 回合（派對）</option>
-            <option value="10">10 回合（馬拉松）</option>
+          <select id="sRounds" onchange="syncSettings()">
+            <option value="3">3 回合</option>
+            <option value="5" selected>5 回合</option>
+            <option value="8">8 回合</option>
+            <option value="10">10 回合</option>
           </select>
         </div>
         <div>
           <label>每回合時間</label>
-          <select id="setDuration" onchange="syncHostSettings()">
+          <select id="sTime" onchange="syncSettings()">
             <option value="30">30 秒</option>
             <option value="45" selected>45 秒</option>
             <option value="60">60 秒</option>
@@ -678,7 +522,7 @@
         </div>
         <div>
           <label>題目分類</label>
-          <select id="setCategory" onchange="syncHostSettings()">
+          <select id="sCat" onchange="syncSettings()">
             <option value="all" selected>全部混合（詞語/卡通/歌曲）</option>
             <option value="詞語">詞語</option>
             <option value="卡通">卡通</option>
@@ -686,213 +530,169 @@
           </select>
         </div>
         <div>
-          <label>混亂複雜度</label>
-          <select id="setChaos" onchange="syncHostSettings()">
-            <option value="hard" selected>極致拆解（高旋轉打亂）</option>
-            <option value="insane">地獄馬賽克（加干擾格+大角度翻轉）</option>
+          <label>拆解混亂度</label>
+          <select id="sChaos" onchange="syncSettings()">
+            <option value="hard" selected>極致細拆（高角度隨機打亂）</option>
+            <option value="insane">地獄馬賽克（加干擾格＋大翻轉）</option>
           </select>
         </div>
         <div>
           <label>房主解鎖密碼</label>
-          <input id="setHostPin" class="input" value="0000" maxlength="8" onchange="syncHostSettings()" />
+          <input id="sPin" class="input" value="0000" maxlength="8" onchange="syncSettings()" />
         </div>
       </div>
 
-      <!-- 自訂題目區 -->
-      <div style="margin-top:14px; padding-top:14px; border-top:2px solid var(--gray-200);">
-        <label>➕ 房主自訂加題（加入本局題庫，優先出題）</label>
-        <div style="display:grid; grid-template-columns: 1fr 1fr 1.6fr auto; gap:8px; align-items:end;">
-          <input id="customAnswer" class="input" placeholder="答案（例：海綿寶寶）" />
-          <select id="customCat">
+      <div style="margin-top:14px; padding-top:12px; border-top:2px solid var(--gray-200);">
+        <label>➕ 房主自訂題目（優先出題，拆解欄留空自動細拆）</label>
+        <div style="display:grid; grid-template-columns:1fr 0.8fr 1.6fr auto; gap:8px; align-items:end;">
+          <input id="cAns" class="input" placeholder="答案（例：火鍋）" />
+          <select id="cCat">
             <option value="自訂">自訂</option>
             <option value="詞語">詞語</option>
             <option value="卡通">卡通</option>
             <option value="歌曲">歌曲</option>
           </select>
-          <input id="customPieces" class="input" placeholder="自訂拆解用空白隔開（留空自動細拆）" />
-          <button class="btn btn-dark" onclick="addCustomQuestion()">加入題庫</button>
+          <input id="cPieces" class="input" placeholder="拆解零件用空白隔開（例：丿 丶 人 金 口 冂 人）" />
+          <button class="btn btn-dark" onclick="addCustomQ()">加入</button>
         </div>
-        <div id="customQueueInfo" style="margin-top:6px; font-size:0.82rem; font-weight:700; color:var(--gray-600);">
-          目前自訂題數：0 題
-        </div>
+        <div id="customCountTxt" style="margin-top:6px; font-size:0.8rem; font-weight:700; color:var(--gray-600);">目前自訂題數：0 題</div>
       </div>
 
-      <!-- 遊戲中房主快捷控制 -->
-      <div id="inGameHostTools" style="display:none; margin-top:14px; padding-top:12px; border-top:2px solid var(--black); gap:8px; flex-wrap:wrap;">
-        <button class="btn" onclick="hostAction('reshuffle')">🔀 重新打亂畫布</button>
-        <button class="btn" onclick="hostAction('hint')">💡 發送字數提示</button>
-        <button class="btn" onclick="hostAction('skip')">⏭️ 提早揭曉本回合</button>
-        <button class="btn btn-dark" onclick="hostAction('endGame')">🏆 直接結算頒獎</button>
+      <div id="inGameControls" style="display:none; margin-top:14px; padding-top:12px; border-top:2px solid var(--black); gap:8px; flex-wrap:wrap;">
+        <button class="btn" onclick="sendHostAction('reshuffle')">🔀 重新打亂畫布</button>
+        <button class="btn" onclick="sendHostAction('hint')">💡 發送提示</button>
+        <button class="btn" onclick="sendHostAction('skip')">⏭️ 提早揭曉本題</button>
+        <button class="btn btn-dark" onclick="sendHostAction('end')">🏆 直接開頒獎台</button>
       </div>
     </div>
   </section>
 
-  <!-- 畫面 1：首頁（開房 / 輸入房號加入） -->
-  <section id="viewHome" class="view active">
+  <!-- 畫面 1：首頁 -->
+  <section id="vHome" class="view active">
     <div class="card">
-      <div class="mosaic-banner">
+      <div class="hero">
         <h1>拆 猜 ㄘㄞ</h1>
-        <p>把詞語・卡通・歌曲拆成零碎筆畫隨機打亂 ✦ 絕對不要排排站 ✦ 多人即時連線搶答</p>
+        <p>詞語・卡通・歌曲極致細碎拆解 ✦ 隨機打亂絕不排排站 ✦ 穩定多人連線</p>
       </div>
-      <div class="card-body">
+      <div class="card-bd">
         <div style="max-width:420px; margin:0 auto 18px;">
           <label>你的玩家暱稱</label>
-          <input id="nicknameInput" class="input" placeholder="輸入暱稱（例：馬賽克大師）" maxlength="12" />
+          <input id="nickInput" class="input" placeholder="輸入暱稱（例：黑白馬賽克）" maxlength="12" />
         </div>
 
-        <div class="home-grid">
-          <!-- 開新房間 -->
+        <div class="grid-2">
           <div class="card" style="margin-bottom:0;">
-            <div class="card-header">
-              <span style="font-weight:900;">✦ 開設派對房間（當房主）</span>
+            <div class="card-hd">
+              <span style="font-weight:900;">✦ 開設房間（當房主）</span>
               <span class="tag tag-dark">HOST</span>
             </div>
-            <div class="card-body">
-              <p style="font-size:0.88rem; color:var(--gray-600); margin-bottom:14px; line-height:1.5;">
-                系統會自動產生 5 碼房號，免註冊免設定後台！複製房號給朋友就能立刻連線開玩。
+            <div class="card-bd">
+              <p style="font-size:0.86rem; color:var(--gray-600); margin-bottom:14px; line-height:1.5;">
+                點擊建立房間產生 <b>5 碼房號</b>，支援手機 4G/5G 與不同 Wi-Fi 穩定連線。
               </p>
-              <button id="createRoomBtn" class="btn btn-dark" style="width:100%;" onclick="createRoom()">
-                建立多人房間
-              </button>
+              <button id="btnCreate" class="btn btn-dark" style="width:100%;" onclick="createRoom()">建立多人房間</button>
             </div>
           </div>
 
-          <!-- 加入房間 -->
           <div class="card" style="margin-bottom:0;">
-            <div class="card-header">
-              <span style="font-weight:900;">✦ 輸入房號加入朋友</span>
+            <div class="card-hd">
+              <span style="font-weight:900;">✦ 填寫房號加入朋友</span>
               <span class="tag">JOIN</span>
             </div>
-            <div class="card-body">
-              <label>5 碼房間號碼</label>
+            <div class="card-bd">
+              <label>輸入 5 碼房號</label>
               <div style="display:flex; gap:8px;">
-                <input id="joinCodeInput" class="input" placeholder="例如：58291" maxlength="5" inputmode="numeric" />
-                <button id="joinRoomBtn" class="btn btn-dark" style="white-space:nowrap;" onclick="joinRoom()">加入</button>
+                <input id="joinInput" class="input" placeholder="例如：48291" maxlength="5" inputmode="numeric" />
+                <button id="btnJoin" class="btn btn-dark" style="white-space:nowrap;" onclick="joinRoom()">加入房間</button>
               </div>
-              <p id="connStatusText" style="margin-top:8px; font-size:0.82rem; font-weight:700; color:var(--gray-600);"></p>
+              <div id="connMsg" style="margin-top:8px; font-size:0.82rem; font-weight:700; color:var(--gray-600);"></div>
             </div>
           </div>
         </div>
-      </div>
-    </div>
-
-    <!-- 玩法預覽 INS 卡片 -->
-    <div class="card">
-      <div class="card-header">
-        <div class="ins-user">
-          <div class="ins-avatar">拆</div>
-          <div>
-            <div>chaicai_official <span class="verified-badge" style="width:14px;height:14px;">✓</span></div>
-            <div style="font-size:0.75rem; color:var(--gray-600);">馬賽克文字解構實驗室</div>
-          </div>
-        </div>
-        <!-- INS 九宮格 icon -->
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect>
-          <rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect>
-        </svg>
-      </div>
-      <div class="card-body" style="font-size:0.9rem; line-height:1.7;">
-        <b>玩法規則：</b>每回合系統會將一個「詞語 / 卡通 / 歌曲」的文字拆解成最細碎的筆畫與零件（例如「火」拆成 <code>丿</code> <code>丶</code> <code>人</code>），再隨機打亂角度與位置撒滿馬賽克畫布！<b>越快猜對分數越高</b>，猜對後答案會自動隱藏不劇透，全部回合結束後為前三名開啟<b>立體頒獎台</b>慶祝！
       </div>
     </div>
   </section>
 
-  <!-- 畫面 2：大廳等待室 -->
-  <section id="viewLobby" class="view">
+  <!-- 畫面 2：大廳 -->
+  <section id="vLobby" class="view">
     <div class="card">
-      <div class="card-header">
+      <div class="card-hd">
         <div style="font-weight:900; font-size:1.05rem;">
-          派對大廳｜房號 <span id="lobbyRoomCode" class="tag tag-dark" style="font-size:1rem;">-----</span>
+          派對大廳｜房號 <span id="lobbyCode" class="tag tag-dark" style="font-size:1rem;">-----</span>
         </div>
-        <div style="display:flex; gap:8px;">
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button class="btn" onclick="copyRoomCode()">📋 複製房號</button>
           <button class="btn" onclick="toggleHostPanel()">⚙️ 房主設置</button>
         </div>
       </div>
 
-      <!-- INS 限時動態風格玩家列 -->
-      <div id="lobbyStories" class="stories-bar"></div>
+      <div id="lobbyStories" class="stories"></div>
 
-      <div class="card-body">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
-          <div>
-            <div style="font-weight:900; margin-bottom:4px;">目前房間設定</div>
-            <div id="lobbySettingsSummary" style="font-size:0.88rem; color:var(--gray-600); font-weight:700;"></div>
-          </div>
-          <div style="display:flex; gap:8px;">
-            <button id="startGameBtn" class="btn btn-dark" style="padding:12px 24px; font-size:1rem;" onclick="startGame()">
-              ▶ 開始遊戲
-            </button>
-          </div>
+      <div class="card-bd" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+        <div>
+          <div style="font-weight:900; margin-bottom:4px;">房間狀態</div>
+          <div id="lobbySummary" style="font-size:0.86rem; color:var(--gray-600); font-weight:700;"></div>
         </div>
+        <button id="btnStart" class="btn btn-dark" style="padding:12px 24px; font-size:1rem;" onclick="startGame()">▶ 開始遊戲</button>
       </div>
     </div>
   </section>
 
-  <!-- 畫面 3：遊戲進行中 -->
-  <section id="viewGame" class="view">
-    <!-- 頂部玩家限時動態計分列 -->
+  <!-- 畫面 3：遊戲中 -->
+  <section id="vGame" class="view">
     <div class="card" style="margin-bottom:14px;">
-      <div id="gameStories" class="stories-bar" style="border-bottom:none;"></div>
+      <div id="gameStories" class="stories" style="border-bottom:none;"></div>
     </div>
 
-    <div class="game-layout">
-      <!-- 左側：INS 貼文風格馬賽克猜題畫布 -->
+    <div class="game-grid">
       <div class="card" style="margin-bottom:0;">
-        <div class="card-header" style="background:var(--white);">
+        <div class="card-hd" style="background:var(--white);">
           <div class="ins-user">
-            <div class="ins-avatar">ㄘㄞ</div>
+            <div class="ins-ava">拆</div>
             <div>
               <div>
-                <span id="roundTitle">第 1 / 5 回合</span>
-                <span id="categoryBadge" class="tag" style="margin-left:6px;">分類</span>
+                <span id="roundLabel">第 1 / 5 回合</span>
+                <span id="catBadge" class="tag" style="margin-left:6px;">分類</span>
               </div>
-              <div id="hintText" style="font-size:0.78rem; color:var(--gray-600);">提示：等待解鎖...</div>
+              <div id="hintLabel" style="font-size:0.78rem; color:var(--gray-600);">提示準備中...</div>
             </div>
           </div>
-          <div style="text-align:right;">
-            <div style="font-size:1.35rem; font-weight:900; font-variant-numeric:tabular-nums;">
-              <span id="timerNum">45</span>s
-            </div>
+          <div style="font-size:1.35rem; font-weight:900; font-variant-numeric:tabular-nums;">
+            <span id="timerTxt">45</span>s
           </div>
         </div>
 
-        <div class="timer-bar-wrap">
-          <div id="timerBar" class="timer-bar"></div>
-        </div>
+        <div class="timer-wrap"><div id="timerFill" class="timer-fill"></div></div>
 
-        <!-- 拆解文字馬賽克畫布 -->
-        <div id="puzzleCanvas" class="puzzle-canvas">
-          <div id="puzzleOverlay" class="puzzle-overlay">
-            <div style="font-size:0.9rem; letter-spacing:3px; color:var(--gray-400); margin-bottom:6px;">本回合正解</div>
-            <div id="revealAnswerText" style="font-size:2.3rem; font-weight:900; letter-spacing:4px; margin-bottom:10px;"></div>
-            <div id="revealSubText" style="font-size:0.92rem; color:var(--gray-200);"></div>
+        <div id="canvas" class="canvas">
+          <div id="overlay" class="overlay">
+            <div style="font-size:0.88rem; letter-spacing:3px; color:var(--gray-400); margin-bottom:6px;">本回合正解</div>
+            <div id="revealAns" style="font-size:2.3rem; font-weight:900; letter-spacing:4px; margin-bottom:10px;"></div>
+            <div id="revealSub" style="font-size:0.9rem; color:var(--gray-200);"></div>
           </div>
         </div>
 
-        <!-- INS 互動工具列 -->
-        <div class="ins-actions">
-          <div class="ins-icons-left">
-            <button class="ins-icon-btn" onclick="sendLike()" title="幫這題按讚">
-              <svg id="heartIcon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <div class="ins-bar">
+          <div class="ins-left">
+            <button class="icon-btn" onclick="sendLike()" title="按讚">
+              <svg id="heartSvg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                 <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
               </svg>
-              <span id="likeCount">0</span>
+              <span id="likeNum">0</span>
             </button>
-            <button class="ins-icon-btn" onclick="document.getElementById('guessInput').focus()" title="輸入猜測">
+            <button class="icon-btn" onclick="document.getElementById('guessInput').focus()" title="留言猜題">
               <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                 <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
               </svg>
             </button>
-            <button class="ins-icon-btn" onclick="copyRoomCode()" title="分享房號">
+            <button class="icon-btn" onclick="copyRoomCode()" title="分享房號">
               <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                 <line x1="22" y1="2" x2="11" y2="13"></line>
                 <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
               </svg>
             </button>
           </div>
-          <button class="ins-icon-btn" onclick="toggleBookmark(this)" title="收藏這題">
+          <button class="icon-btn" onclick="toggleSave(this)" title="收藏">
             <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
               <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
             </svg>
@@ -900,13 +700,12 @@
         </div>
       </div>
 
-      <!-- 右側：即時搶答與留言區 -->
       <div class="card" style="margin-bottom:0;">
-        <div class="card-header">
+        <div class="card-hd">
           <span style="font-weight:900;">💬 搶答留言區</span>
-          <span id="guessedCountTag" class="tag">0 人猜對</span>
+          <span id="okCount" class="tag">0 人猜對</span>
         </div>
-        <div id="chatBox" class="chat-box"></div>
+        <div id="chatLog" class="chat-log"></div>
         <form class="chat-form" onsubmit="submitGuess(event)">
           <input id="guessInput" class="input" placeholder="輸入你的答案..." autocomplete="off" />
           <button type="submit" class="btn btn-dark" style="white-space:nowrap;">送出</button>
@@ -915,30 +714,23 @@
     </div>
   </section>
 
-  <!-- 畫面 4：前三名頒獎台與 INS 戰績卡 -->
-  <section id="viewPodium" class="view">
+  <!-- 畫面 4：前三名頒獎台 -->
+  <section id="vPodium" class="view">
     <div class="card">
-      <div class="card-header" style="background:var(--black); color:var(--white);">
-        <span style="font-weight:900; font-size:1.1rem; letter-spacing:2px;">🏆 拆猜ㄘㄞ・榮耀頒獎台</span>
-        <span class="tag" style="color:var(--black);">✦ 慶祝前三名 ✦</span>
+      <div class="card-hd" style="background:var(--black); color:var(--white);">
+        <span style="font-weight:900; font-size:1.08rem; letter-spacing:2px;">🏆 拆猜ㄘㄞ・榮耀頒獎台</span>
+        <span class="tag">✦ TOP 3 慶祝 ✦</span>
       </div>
-
       <div id="podiumStage" class="podium-stage">
-        <div style="position:relative; z-index:2; font-weight:900; font-size:1.15rem; letter-spacing:3px;">
-          ✦ CONGRATULATIONS ✦
-        </div>
-        <div id="podiumWrap" class="podium-wrap"></div>
+        <div style="position:relative; z-index:2; font-weight:900; letter-spacing:3px;">✦ CONGRATULATIONS ✦</div>
+        <div id="podiumRow" class="podium-row"></div>
       </div>
-
-      <div class="card-body">
-        <div style="font-weight:900; margin-bottom:8px;">完整戰績排行榜</div>
-        <div id="fullRankingList" style="display:flex; flex-direction:column; gap:6px; margin-bottom:16px;"></div>
-
-        <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:space-between; align-items:center; padding-top:12px; border-top:2px solid var(--black);">
-          <button class="btn" onclick="copyResultCard()">📸 複製 INS 戰績文字</button>
-          <div style="display:flex; gap:8px;">
-            <button id="playAgainBtn" class="btn btn-dark" onclick="backToLobby()">🔄 返回大廳再玩一局</button>
-          </div>
+      <div class="card-bd">
+        <div style="font-weight:900; margin-bottom:8px;">完整戰績</div>
+        <div id="rankList" style="display:flex; flex-direction:column; gap:6px; margin-bottom:16px;"></div>
+        <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; padding-top:12px; border-top:2px solid var(--black);">
+          <button class="btn" onclick="copyResult()">📸 複製 INS 戰績卡</button>
+          <button id="btnAgain" class="btn btn-dark" onclick="backToLobby()">🔄 返回大廳再玩一局</button>
         </div>
       </div>
     </div>
@@ -949,11 +741,9 @@
 
 <script>
 /* =========================================================
-   1. 極致細碎文字拆解題庫（詞語 / 卡通 / 歌曲，共 30 題）
-   原則：把每個字拆到最零碎的筆畫與部件，絕不排排站！
+   1. 極致細碎拆解題庫（詞語 / 卡通 / 歌曲，30題）
 ========================================================= */
-const QUESTION_BANK = [
-  // --- 詞語 (10題) ---
+const BANK = [
   { answer: "火鍋", category: "詞語", pieces: ["丿","丶","人","金","口","冂","人","一","丨"] },
   { answer: "月亮", category: "詞語", pieces: ["丿","𠃌","一","一","亠","口","冖","几"] },
   { answer: "夢想", category: "詞語", pieces: ["艹","罒","冖","夕","木","目","心","丶"] },
@@ -962,10 +752,9 @@ const QUESTION_BANK = [
   { answer: "蝴蝶", category: "詞語", pieces: ["虫","古","月","虫","世","木","丨","丶"] },
   { answer: "時間", category: "詞語", pieces: ["日","土","寸","門","日","丨","一"] },
   { answer: "秘密", category: "詞語", pieces: ["禾","心","丿","宀","心","丿","山"] },
-  { answer: "煙火", category: "詞語", pieces: ["火","西","土","丿","丶","人"] },
-  { answer: "星空", category: "詞語", pieces: ["日","生","宀","八","工","丶","一"] },
+  { answer: "煙火", category: "詞語", pieces: ["丿","丶","人","西","土","丿","丶","人"] },
+  { answer: "星空", category: "詞語", pieces: ["日","丿","一","丨","一","宀","八","工"] },
 
-  // --- 卡通 (10題) ---
   { answer: "海綿寶寶", category: "卡通", pieces: ["氵","母","丿","一","糹","白","巾","宀","王","缶","貝","宀","王","缶","貝"] },
   { answer: "蠟筆小新", category: "卡通", pieces: ["虫","巛","囟","⺮","毛","丨","丿","丶","立","木","斤"] },
   { answer: "鬼滅之刃", category: "卡通", pieces: ["丿","白","儿","厶","氵","戊","丿","丶","人","丶","㇇","㇏","刀","丶"] },
@@ -977,7 +766,6 @@ const QUESTION_BANK = [
   { answer: "間諜家家酒", category: "卡通", pieces: ["門","日","言","世","木","宀","豕","宀","豕","氵","酉"] },
   { answer: "咒術迴戰", category: "卡通", pieces: ["口","口","几","彳","术","亍","辶","口","口","單","戈"] },
 
-  // --- 歌曲 (10題) ---
   { answer: "晴天", category: "歌曲", pieces: ["日","丰","月","一","一","人"] },
   { answer: "稻香", category: "歌曲", pieces: ["禾","爫","臼","禾","日","丿","一"] },
   { answer: "告白氣球", category: "歌曲", pieces: ["牛","口","丿","日","气","米","王","求","丶"] },
@@ -990,902 +778,769 @@ const QUESTION_BANK = [
   { answer: "光年之外", category: "歌曲", pieces: ["丨","丷","一","儿","丿","一","丨","丶","㇇","㇏","夕","卜"] }
 ];
 
-// 自動拆解輔助（給房主自訂題目留空時使用）
-const AUTO_SPLIT_MAP = {
-  "火": ["丿","丶","人"], "水": ["亅","㇇","丿","㇏"], "木": ["一","丨","丿","㇏"],
-  "日": ["丨","𠃍","一","一"], "月": ["丿","𠃌","一","一"], "心": ["丶","㇃","丶","丶"],
-  "天": ["一","一","人"], "人": ["丿","㇏"], "大": ["一","丿","㇏"],
-  "小": ["亅","丿","丶"], "口": ["丨","𠃍","一"], "山": ["丨","∟","丨"],
-  "王": ["一","一","丨","一"], "星": ["日","生"], "明": ["日","月"],
-  "好": ["女","子"], "愛": ["爫","冖","心","夊"], "夢": ["艹","罒","冖","夕"],
-  "花": ["艹","亻","匕"], "風": ["几","丿","虫"], "雨": ["一","冂","丨","丶","丶","丶","丶"]
+const SPLIT_HELPER = {
+  "火":["丿","丶","人"],"水":["亅","㇇","丿","㇏"],"木":["一","丨","丿","㇏"],
+  "日":["丨","𠃍","一","一"],"月":["丿","𠃌","一","一"],"心":["丶","㇃","丶","丶"],
+  "天":["一","一","人"],"人":["丿","㇏"],"大":["一","丿","㇏"],"小":["亅","丿","丶"],
+  "口":["丨","𠃍","一"],"山":["丨","∟","丨"],"王":["一","一","丨","一"]
 };
 
-function autoSplitText(text) {
-  const result = [];
+function autoSplit(text) {
+  const out = [];
   for (const ch of text.replace(/\s+/g, "")) {
-    if (AUTO_SPLIT_MAP[ch]) {
-      result.push(...AUTO_SPLIT_MAP[ch]);
-    } else {
-      // 沒在表內的字，拆成字元本身加上細微筆畫干擾元素
-      result.push(ch);
-    }
+    if (SPLIT_HELPER[ch]) out.push(...SPLIT_HELPER[ch]);
+    else out.push(ch);
   }
-  return result;
+  return out;
 }
 
 /* =========================================================
-   2. 全域狀態與多人連線 (PeerJS)
+   2. WebSocket 多人連線引擎 (MQTT over WSS)
 ========================================================= */
-const ROOM_PREFIX = "chaicai2026-";
-let peer = null;
-let hostConn = null;          // 玩家端連向房主的連線
-let clientConns = new Map();  // 房主端儲存所有玩家連線 peerId -> conn
-let isHost = false;
-let isCoHost = false;         // 透過房主密碼解鎖的共同控場權限
-let myId = "";
+const BROKER_URL = "wss://broker.emqx.io:8084/mqtt";
+const TOPIC_ROOT = "chaicai2026_party";
+
+let client = null;
+let myId = "p_" + Math.random().toString(36).slice(2, 10);
 let myName = "";
 let roomCode = "";
-let roundTimerInterval = null;
-let nextRoundTimeout = null;
-let customQuestions = [];
+let isHost = false;
+let isCoHost = false;
+let joinedConfirmed = false;
+let joinTimeoutId = null;
 
-// 由房主維護並廣播的權威遊戲狀態
-let gameState = {
-  phase: "lobby", // lobby | playing | reveal | podium
+let secretAnswer = "";
+let timerId = null;
+let nextId = null;
+let customQueue = [];
+
+let state = {
+  phase: "lobby",
   roomCode: "",
-  hostId: "",
-  settings: {
-    rounds: 5,
-    duration: 45,
-    category: "all",
-    chaos: "hard",
-    hostPin: "0000"
-  },
-  players: [], // { id, name, score, isHost, isCoHost, guessed }
+  settings: { rounds: 5, duration: 45, category: "all", chaos: "hard", pin: "0000" },
+  players: [],
   roundIndex: 0,
   totalRounds: 5,
-  currentRound: null, // { category, answerLen, pieces[], decoys[], likes, hintLevel, timeLeft, revealAnswer }
-  messages: [], // { type: 'chat'|'sys'|'correct', sender, text }
-  usedAnswers: []
+  round: null,
+  messages: [],
+  used: []
 };
 
+function topicToHost(code) { return `${TOPIC_ROOT}/${code}/toHost`; }
+function topicState(code) { return `${TOPIC_ROOT}/${code}/state`; }
+function topicToast(code, pid) { return `${TOPIC_ROOT}/${code}/toast/${pid}`; }
+
+function sendToHost(payload) {
+  if (!client || !client.connected || !roomCode) return;
+  client.publish(topicToHost(roomCode), JSON.stringify({ ...payload, from: myId }));
+}
+
 /* =========================================================
-   3. 工具函式
+   3. 通用工具
 ========================================================= */
-function showToast(msg) {
-  const el = document.getElementById("toast");
-  el.textContent = msg;
-  el.style.display = "block";
-  clearTimeout(el._t);
-  el._t = setTimeout(() => el.style.display = "none", 2600);
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.style.display = "block";
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.style.display = "none", 2600);
 }
 
-function switchView(viewId) {
+function showView(id) {
   document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
-  document.getElementById(viewId).classList.add("active");
+  document.getElementById(id).classList.add("active");
 }
 
-function normalizeAnswer(str) {
-  return (str || "").trim().toLowerCase().replace(/[\s\p{P}]/gu, "");
-}
-
-function shuffleArray(arr) {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
+function norm(s) { return (s || "").trim().toLowerCase().replace(/[\s\p{P}]/gu, ""); }
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
+function shuffle(a) {
+  const b = [...a];
+  for (let i = b.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
+    [b[i], b[j]] = [b[j], b[i]];
   }
-  return a;
+  return b;
 }
 
 function copyRoomCode() {
   if (!roomCode) return;
   navigator.clipboard?.writeText(roomCode).then(() => {
-    showToast(`已複製房號：${roomCode}，快傳給朋友一起玩！`);
-  }).catch(() => {
-    showToast(`房號是：${roomCode}`);
-  });
+    toast(`已複製房號 #${roomCode}，快傳給朋友輸入加入！`);
+  }).catch(() => toast(`房號：${roomCode}`));
 }
 
-function toggleBookmark(btn) {
+function toggleSave(btn) {
   const svg = btn.querySelector("svg");
-  const filled = svg.getAttribute("fill") === "currentColor";
-  svg.setAttribute("fill", filled ? "none" : "currentColor");
-  showToast(filled ? "已取消收藏" : "已收藏這張馬賽克題目！");
+  const on = svg.getAttribute("fill") === "currentColor";
+  svg.setAttribute("fill", on ? "none" : "currentColor");
+  toast(on ? "已取消收藏" : "已收藏這題！");
 }
 
 /* =========================================================
-   4. 房主模式開關與權限控制
+   4. 房主模式與設定
 ========================================================= */
 function toggleHostPanel() {
-  const panel = document.getElementById("hostPanel");
-  const btn = document.getElementById("hostModeBtn");
-  const stateSpan = document.getElementById("hostModeState");
-  const isOpen = panel.classList.toggle("open");
-  btn.classList.toggle("active", isOpen);
-  stateSpan.textContent = isOpen ? "開" : "關";
-  updateHostPanelAccess();
+  const p = document.getElementById("hostPanel");
+  const b = document.getElementById("hostToggleBtn");
+  const open = p.classList.toggle("open");
+  b.classList.toggle("active", open);
+  document.getElementById("hostToggleState").textContent = open ? "開" : "關";
+  refreshHostAccess();
 }
 
-function updateHostPanelAccess() {
-  const canControl = !roomCode || isHost || isCoHost;
-  const roleTag = document.getElementById("hostRoleTag");
-  const guestUnlockBox = document.getElementById("guestUnlockBox");
-  const inGameTools = document.getElementById("inGameHostTools");
-
-  if (!roomCode) {
-    roleTag.textContent = "開房前預設設定";
-    guestUnlockBox.style.display = "none";
-  } else if (isHost) {
-    roleTag.textContent = "👑 房間房主";
-    guestUnlockBox.style.display = "none";
-  } else if (isCoHost) {
-    roleTag.textContent = "🔑 共同房主";
-    guestUnlockBox.style.display = "none";
-  } else {
-    roleTag.textContent = "👀 玩家檢視";
-    guestUnlockBox.style.display = "block";
-  }
-
-  ["setRounds","setDuration","setCategory","setChaos","setHostPin","customAnswer","customCat","customPieces"].forEach(id => {
-    document.getElementById(id).disabled = !canControl;
+function refreshHostAccess() {
+  const allow = !roomCode || isHost || isCoHost;
+  document.getElementById("hostRoleBadge").textContent =
+    !roomCode ? "開房前預設" : isHost ? "👑 房間房主" : isCoHost ? "🔑 共同房主" : "👀 玩家檢視";
+  document.getElementById("coHostUnlock").style.display = (roomCode && !allow) ? "block" : "none";
+  ["sRounds","sTime","sCat","sChaos","sPin","cAns","cCat","cPieces"].forEach(id => {
+    document.getElementById(id).disabled = !allow;
   });
-
-  inGameTools.style.display = (canControl && gameState.phase === "playing") ? "flex" : "none";
+  document.getElementById("inGameControls").style.display = (allow && state.phase === "playing") ? "flex" : "none";
 }
 
-function syncHostSettings() {
-  const newSettings = {
-    rounds: parseInt(document.getElementById("setRounds").value, 10),
-    duration: parseInt(document.getElementById("setDuration").value, 10),
-    category: document.getElementById("setCategory").value,
-    chaos: document.getElementById("setChaos").value,
-    hostPin: document.getElementById("setHostPin").value.trim() || "0000"
+function syncSettings() {
+  const cfg = {
+    rounds: parseInt(document.getElementById("sRounds").value, 10),
+    duration: parseInt(document.getElementById("sTime").value, 10),
+    category: document.getElementById("sCat").value,
+    chaos: document.getElementById("sChaos").value,
+    pin: document.getElementById("sPin").value.trim() || "0000"
   };
-
-  if (!roomCode) {
-    gameState.settings = newSettings;
-    return;
-  }
-  if (isHost) {
-    gameState.settings = newSettings;
-    broadcastState();
-    showToast("房主設定已同步給所有玩家");
-  } else if (isCoHost && hostConn) {
-    hostConn.send({ type: "UPDATE_SETTINGS", settings: newSettings });
-  }
+  if (!roomCode) { state.settings = cfg; return; }
+  if (isHost) { state.settings = cfg; broadcast(); toast("設定已同步給房間所有人"); }
+  else if (isCoHost) sendToHost({ type: "SET", cfg });
 }
 
-function addCustomQuestion() {
-  const ans = document.getElementById("customAnswer").value.trim();
-  const cat = document.getElementById("customCat").value;
-  const rawPieces = document.getElementById("customPieces").value.trim();
-  if (!ans) return showToast("請輸入自訂題目的答案！");
-
-  const pieces = rawPieces ? rawPieces.split(/\s+/).filter(Boolean) : autoSplitText(ans);
+function addCustomQ() {
+  const ans = document.getElementById("cAns").value.trim();
+  const cat = document.getElementById("cCat").value;
+  const raw = document.getElementById("cPieces").value.trim();
+  if (!ans) return toast("請輸入自訂答案！");
+  const pieces = raw ? raw.split(/\s+/).filter(Boolean) : autoSplit(ans);
   const q = { answer: ans, category: cat, pieces };
 
   if (isHost || !roomCode) {
-    customQuestions.push(q);
-    document.getElementById("customQueueInfo").textContent = `目前自訂題數：${customQuestions.length} 題`;
-    showToast(`已加入自訂題「${ans}」（拆解成 ${pieces.length} 個零件）`);
-  } else if (isCoHost && hostConn) {
-    hostConn.send({ type: "ADD_CUSTOM_Q", question: q });
-    showToast(`已傳送自訂題「${ans}」給房主`);
+    customQueue.push(q);
+    document.getElementById("customCountTxt").textContent = `目前自訂題數：${customQueue.length} 題`;
+    toast(`已加入自訂題「${ans}」`);
+  } else if (isCoHost) {
+    sendToHost({ type: "ADD_Q", q });
+    toast(`已送出自訂題「${ans}」`);
   }
-
-  document.getElementById("customAnswer").value = "";
-  document.getElementById("customPieces").value = "";
+  document.getElementById("cAns").value = "";
+  document.getElementById("cPieces").value = "";
 }
 
 function requestCoHost() {
-  const pin = document.getElementById("unlockPinInput").value.trim();
-  if (!pin || !hostConn) return;
-  hostConn.send({ type: "REQUEST_COHOST", pin });
+  const pin = document.getElementById("pinTry").value.trim();
+  if (pin) sendToHost({ type: "UNLOCK", pin });
 }
 
-function hostAction(action) {
-  if (isHost) {
-    handleHostAction(action);
-  } else if (isCoHost && hostConn) {
-    hostConn.send({ type: "HOST_ACTION", action });
-  }
+function sendHostAction(act) {
+  if (isHost) doHostAction(act);
+  else if (isCoHost) sendToHost({ type: "ACT", act });
 }
 
 /* =========================================================
-   5. 開房間 / 加入房間（多人即時連線）
+   5. 開房間 / 加入房間（穩定連線版）
 ========================================================= */
-function getPlayerName() {
-  const val = document.getElementById("nicknameInput").value.trim();
-  if (!val) {
-    const rand = "玩家" + Math.floor(100 + Math.random() * 900);
-    document.getElementById("nicknameInput").value = rand;
-    return rand;
+function getNick() {
+  let n = document.getElementById("nickInput").value.trim();
+  if (!n) {
+    n = "玩家" + Math.floor(100 + Math.random() * 900);
+    document.getElementById("nickInput").value = n;
   }
-  return val;
+  return n;
 }
 
 function createRoom() {
-  myName = getPlayerName();
-  const btn = document.getElementById("createRoomBtn");
+  if (typeof mqtt === "undefined") {
+    return toast("網路元件載入中或無網路，請重新整理頁面！");
+  }
+  myName = getNick();
+  const btn = document.getElementById("btnCreate");
   btn.disabled = true;
-  btn.textContent = "連線建立房間中...";
+  btn.textContent = "連線伺服器建立房間中...";
 
+  if (client) { client.end(true); client = null; }
   roomCode = String(Math.floor(10000 + Math.random() * 90000));
   isHost = true;
   isCoHost = false;
 
-  peer = new Peer(ROOM_PREFIX + roomCode, { debug: 1 });
-
-  peer.on("open", (id) => {
-    myId = id;
-    gameState = {
-      phase: "lobby",
-      roomCode,
-      hostId: myId,
-      settings: {
-        rounds: parseInt(document.getElementById("setRounds").value, 10),
-        duration: parseInt(document.getElementById("setDuration").value, 10),
-        category: document.getElementById("setCategory").value,
-        chaos: document.getElementById("setChaos").value,
-        hostPin: document.getElementById("setHostPin").value.trim() || "0000"
-      },
-      players: [{ id: myId, name: myName, score: 0, isHost: true, isCoHost: false, guessed: false }],
-      roundIndex: 0,
-      totalRounds: 5,
-      currentRound: null,
-      messages: [],
-      usedAnswers: []
-    };
-
-    setupConnectedHeader();
-    renderAll();
-    showToast(`房間 #${roomCode} 建立成功！複製房號邀請朋友吧`);
-    btn.disabled = false;
-    btn.textContent = "建立多人房間";
+  client = mqtt.connect(BROKER_URL, {
+    clientId: "cc_host_" + Math.random().toString(16).slice(2, 10),
+    clean: true,
+    connectTimeout: 8000
   });
 
-  peer.on("connection", (conn) => {
-    conn.on("open", () => {
-      clientConns.set(conn.peer, conn);
-    });
-    conn.on("data", (data) => handleHostIncoming(conn, data));
-    conn.on("close", () => {
-      clientConns.delete(conn.peer);
-      const leaving = gameState.players.find(p => p.id === conn.peer);
-      if (leaving) {
-        gameState.players = gameState.players.filter(p => p.id !== conn.peer);
-        pushSystemMsg(`${leaving.name} 離開了房間`);
-        broadcastState();
+  client.on("connect", () => {
+    client.subscribe(topicToHost(roomCode), (err) => {
+      if (err) {
+        btn.disabled = false;
+        btn.textContent = "建立多人房間";
+        return toast("建立房間失敗，請重試");
       }
+      state = {
+        phase: "lobby",
+        roomCode,
+        settings: {
+          rounds: parseInt(document.getElementById("sRounds").value, 10),
+          duration: parseInt(document.getElementById("sTime").value, 10),
+          category: document.getElementById("sCat").value,
+          chaos: document.getElementById("sChaos").value,
+          pin: document.getElementById("sPin").value.trim() || "0000"
+        },
+        players: [{ id: myId, name: myName, score: 0, isHost: true, isCoHost: false, guessed: false }],
+        roundIndex: 0,
+        totalRounds: 5,
+        round: null,
+        messages: [],
+        used: []
+      };
+      onConnectedUI();
+      broadcast();
+      toast(`房間 #${roomCode} 建立成功！快給朋友房號`);
+      btn.disabled = false;
+      btn.textContent = "建立多人房間";
     });
   });
 
-  peer.on("error", (err) => {
+  client.on("message", (topic, payload) => {
+    if (topic === topicToHost(roomCode)) {
+      try { onHostData(JSON.parse(payload.toString())); } catch (e) {}
+    }
+  });
+
+  client.on("error", () => {
     btn.disabled = false;
     btn.textContent = "建立多人房間";
-    showToast("連線發生錯誤：" + err.type + "，請重試");
+    toast("連線伺服器失敗，請檢查網路狀態");
   });
 }
 
 function joinRoom() {
-  myName = getPlayerName();
-  const code = document.getElementById("joinCodeInput").value.trim();
-  if (!/^\d{5}$/.test(code)) {
-    return showToast("請輸入正確的 5 碼數字房號！");
+  if (typeof mqtt === "undefined") {
+    return toast("網路元件載入中或無網路，請重新整理頁面！");
   }
+  myName = getNick();
+  const code = document.getElementById("joinInput").value.trim();
+  if (!/^\d{5}$/.test(code)) return toast("請輸入正確的 5 碼數字房號！");
 
-  const btn = document.getElementById("joinRoomBtn");
-  const statusEl = document.getElementById("connStatusText");
+  const btn = document.getElementById("btnJoin");
+  const msg = document.getElementById("connMsg");
   btn.disabled = true;
-  statusEl.textContent = `正在連線至房間 #${code}...`;
+  msg.textContent = "1/2 正在連線伺服器...";
 
+  if (client) { client.end(true); client = null; }
   roomCode = code;
   isHost = false;
   isCoHost = false;
+  joinedConfirmed = false;
 
-  peer = new Peer({ debug: 1 });
-
-  peer.on("open", (id) => {
-    myId = id;
-    hostConn = peer.connect(ROOM_PREFIX + roomCode, { reliable: true });
-
-    hostConn.on("open", () => {
-      hostConn.send({ type: "JOIN", name: myName });
-      setupConnectedHeader();
-      statusEl.textContent = "";
-      btn.disabled = false;
-      showToast(`已加入房間 #${roomCode}！`);
-    });
-
-    hostConn.on("data", (data) => {
-      if (data.type === "STATE") {
-        gameState = data.state;
-        const me = gameState.players.find(p => p.id === myId);
-        if (me) isCoHost = !!me.isCoHost;
-        renderAll();
-      } else if (data.type === "TOAST") {
-        showToast(data.text);
-      }
-    });
-
-    hostConn.on("close", () => {
-      showToast("與房主的連線已中斷");
-      leaveRoom();
-    });
+  client = mqtt.connect(BROKER_URL, {
+    clientId: "cc_guest_" + Math.random().toString(16).slice(2, 10),
+    clean: true,
+    connectTimeout: 8000
   });
 
-  peer.on("error", (err) => {
+  client.on("connect", () => {
+    msg.textContent = `2/2 已連上伺服器，正在加入房間 #${roomCode}...`;
+    client.subscribe([topicState(roomCode), topicToast(roomCode, myId)], () => {
+      sendToHost({ type: "JOIN", name: myName });
+      // 若 2 秒還沒收到回應，再補發一次
+      setTimeout(() => {
+        if (!joinedConfirmed && client && client.connected) {
+          sendToHost({ type: "JOIN", name: myName });
+        }
+      }, 2000);
+    });
+
+    clearTimeout(joinTimeoutId);
+    joinTimeoutId = setTimeout(() => {
+      if (!joinedConfirmed) {
+        btn.disabled = false;
+        msg.textContent = "找不到此房間！請確認 5 碼房號是否正確，且房主還留在頁面上。";
+        toast("無法加入房間 #" + roomCode);
+        if (client) { client.end(true); client = null; }
+        roomCode = "";
+      }
+    }, 6500);
+  });
+
+  client.on("message", (topic, payload) => {
+    try {
+      const data = JSON.parse(payload.toString());
+      if (topic === topicState(roomCode)) {
+        if (!joinedConfirmed) {
+          joinedConfirmed = true;
+          clearTimeout(joinTimeoutId);
+          btn.disabled = false;
+          msg.textContent = "";
+          onConnectedUI();
+          toast(`成功加入房間 #${roomCode}！`);
+        }
+        state = data;
+        const me = state.players.find(p => p.id === myId);
+        if (me) isCoHost = !!me.isCoHost;
+        render();
+      } else if (topic === topicToast(roomCode, myId)) {
+        toast(data.text);
+      }
+    } catch (e) {}
+  });
+
+  client.on("error", () => {
+    clearTimeout(joinTimeoutId);
     btn.disabled = false;
-    statusEl.textContent = "找不到此房間或連線失敗，請確認 5 碼房號是否正確。";
-    showToast("無法連線到房間 #" + code);
+    msg.textContent = "伺服器連線異常，請重試。";
   });
 }
 
-function setupConnectedHeader() {
-  document.getElementById("headerRoomCode").textContent = roomCode;
-  document.getElementById("roomPill").style.display = "inline-flex";
+function onConnectedUI() {
+  document.getElementById("hdrCode").textContent = roomCode;
+  document.getElementById("roomBadge").style.display = "inline-flex";
   document.getElementById("leaveBtn").style.display = "inline-flex";
-  updateHostPanelAccess();
+  refreshHostAccess();
 }
 
 function leaveRoom() {
-  clearInterval(roundTimerInterval);
-  clearTimeout(nextRoundTimeout);
-  if (peer) { peer.destroy(); peer = null; }
-  hostConn = null;
-  clientConns.clear();
+  clearInterval(timerId);
+  clearTimeout(nextId);
+  clearTimeout(joinTimeoutId);
+  if (!isHost && client && client.connected && roomCode) {
+    sendToHost({ type: "LEAVE" });
+  }
+  if (client) { client.end(true); client = null; }
   isHost = false;
   isCoHost = false;
+  joinedConfirmed = false;
   roomCode = "";
-  document.getElementById("roomPill").style.display = "none";
+  document.getElementById("roomBadge").style.display = "none";
   document.getElementById("leaveBtn").style.display = "none";
-  switchView("viewHome");
-  updateHostPanelAccess();
+  showView("vHome");
+  refreshHostAccess();
 }
+
+window.addEventListener("beforeunload", () => {
+  if (!isHost && client && client.connected && roomCode) {
+    sendToHost({ type: "LEAVE" });
+  }
+});
 
 /* =========================================================
-   6. 房主核心遊戲邏輯與廣播
+   6. 房主邏輯與狀態廣播
 ========================================================= */
-let currentSecretAnswer = ""; // 僅房主保存，揭曉前不傳給玩家防作弊
-
-function broadcastState() {
-  if (!isHost) return;
-  const payload = { type: "STATE", state: gameState };
-  clientConns.forEach(conn => {
-    if (conn.open) conn.send(payload);
-  });
-  renderAll();
+function broadcast() {
+  if (!isHost || !client || !client.connected) return;
+  client.publish(topicState(roomCode), JSON.stringify(state));
+  render();
 }
 
-function pushSystemMsg(text, type = "sys") {
-  gameState.messages.push({ type, sender: "", text });
-  if (gameState.messages.length > 60) gameState.messages.shift();
+function sendToastTo(pid, text) {
+  if (!isHost || !client || !client.connected) return;
+  client.publish(topicToast(roomCode, pid), JSON.stringify({ text }));
 }
 
-function handleHostIncoming(conn, data) {
-  if (!isHost) return;
+function addSys(text, type = "sys") {
+  state.messages.push({ type, sender: "", text });
+  if (state.messages.length > 60) state.messages.shift();
+}
 
-  if (data.type === "JOIN") {
-    const cleanName = (data.name || "神秘玩家").slice(0, 12);
-    if (!gameState.players.some(p => p.id === conn.peer)) {
-      gameState.players.push({
-        id: conn.peer,
-        name: cleanName,
-        score: 0,
-        isHost: false,
-        isCoHost: false,
-        guessed: false
-      });
-      pushSystemMsg(`✦ ${cleanName} 加入了派對！`);
+function onHostData(d) {
+  if (!isHost || !d || !d.from) return;
+  const pid = d.from;
+
+  if (d.type === "JOIN") {
+    const nm = (d.name || "玩家").slice(0, 12);
+    if (!state.players.some(p => p.id === pid)) {
+      state.players.push({ id: pid, name: nm, score: 0, isHost: false, isCoHost: false, guessed: false });
+      addSys(`✦ ${nm} 加入了房間！`);
     }
-    broadcastState();
-  }
-
-  else if (data.type === "GUESS") {
-    processGuess(conn.peer, data.text);
-  }
-
-  else if (data.type === "LIKE") {
-    if (gameState.currentRound) {
-      gameState.currentRound.likes += 1;
-      broadcastState();
+    broadcast();
+  } else if (d.type === "LEAVE") {
+    const p = state.players.find(x => x.id === pid);
+    if (p) {
+      state.players = state.players.filter(x => x.id !== pid);
+      addSys(`${p.name} 離開了房間`);
+      broadcast();
     }
-  }
-
-  else if (data.type === "REQUEST_COHOST") {
-    if (data.pin === gameState.settings.hostPin) {
-      const p = gameState.players.find(pl => pl.id === conn.peer);
+  } else if (d.type === "GUESS") {
+    handleGuess(pid, d.text);
+  } else if (d.type === "LIKE") {
+    if (state.round) { state.round.likes++; broadcast(); }
+  } else if (d.type === "UNLOCK") {
+    if (d.pin === state.settings.pin) {
+      const p = state.players.find(x => x.id === pid);
       if (p) {
         p.isCoHost = true;
-        conn.send({ type: "TOAST", text: "👑 已解鎖共同房主權限！" });
-        pushSystemMsg(`👑 ${p.name} 開啟了房主控場模式`);
-        broadcastState();
+        sendToastTo(pid, "👑 已開啟共同房主模式！");
+        addSys(`👑 ${p.name} 開啟了房主控場模式`);
+        broadcast();
       }
-    } else {
-      conn.send({ type: "TOAST", text: "密碼錯誤，無法解鎖房主模式" });
+    } else sendToastTo(pid, "密碼錯誤");
+  } else if (d.type === "SET") {
+    const p = state.players.find(x => x.id === pid);
+    if (p && p.isCoHost) { state.settings = d.cfg; broadcast(); }
+  } else if (d.type === "ADD_Q") {
+    const p = state.players.find(x => x.id === pid);
+    if (p && p.isCoHost && d.q) {
+      customQueue.push(d.q);
+      document.getElementById("customCountTxt").textContent = `目前自訂題數：${customQueue.length} 題`;
     }
-  }
-
-  else if (data.type === "UPDATE_SETTINGS") {
-    const p = gameState.players.find(pl => pl.id === conn.peer);
-    if (p && p.isCoHost) {
-      gameState.settings = data.settings;
-      broadcastState();
-    }
-  }
-
-  else if (data.type === "ADD_CUSTOM_Q") {
-    const p = gameState.players.find(pl => pl.id === conn.peer);
-    if (p && p.isCoHost && data.question) {
-      customQuestions.push(data.question);
-      document.getElementById("customQueueInfo").textContent = `目前自訂題數：${customQuestions.length} 題`;
-    }
-  }
-
-  else if (data.type === "HOST_ACTION") {
-    const p = gameState.players.find(pl => pl.id === conn.peer);
-    if (p && p.isCoHost) handleHostAction(data.action);
+  } else if (d.type === "ACT") {
+    const p = state.players.find(x => x.id === pid);
+    if (p && p.isCoHost) doHostAction(d.act);
   }
 }
 
-function handleHostAction(action) {
+function doHostAction(act) {
   if (!isHost) return;
-  if (action === "reshuffle" && gameState.currentRound) {
-    const rawPieces = gameState.currentRound.pieces.map(p => p.char);
-    gameState.currentRound.pieces = generateChaoticPieces(rawPieces, gameState.settings.chaos);
-    gameState.currentRound.decoys = generateDecoys(gameState.settings.chaos);
-    pushSystemMsg("🔀 房主重新打亂了馬賽克畫布！");
-    broadcastState();
-  } else if (action === "hint" && gameState.currentRound) {
-    gameState.currentRound.hintLevel = Math.min(2, gameState.currentRound.hintLevel + 1);
-    pushSystemMsg("💡 房主發送了額外提示！");
-    broadcastState();
-  } else if (action === "skip" && gameState.phase === "playing") {
-    revealCurrentRound();
-  } else if (action === "endGame") {
-    clearInterval(roundTimerInterval);
-    clearTimeout(nextRoundTimeout);
-    gameState.phase = "podium";
-    broadcastState();
+  if (act === "reshuffle" && state.round) {
+    const raw = state.round.pieces.map(p => p.char);
+    state.round.pieces = makePieces(raw, state.settings.chaos);
+    state.round.decoys = makeDecoys(state.settings.chaos);
+    addSys("🔀 房主重新打亂了馬賽克畫布！");
+    broadcast();
+  } else if (act === "hint" && state.round) {
+    state.round.hintLevel = Math.min(2, state.round.hintLevel + 1);
+    addSys("💡 房主發送了額外提示！");
+    broadcast();
+  } else if (act === "skip" && state.phase === "playing") {
+    revealRound();
+  } else if (act === "end") {
+    clearInterval(timerId);
+    clearTimeout(nextId);
+    state.phase = "podium";
+    broadcast();
   }
 }
 
-/* 產生極致混亂、絕對不排排站的零件座標 */
-function generateChaoticPieces(rawPieces, chaosMode) {
-  const shuffled = shuffleArray(rawPieces);
-  const isInsane = chaosMode === "insane";
-  const maxRot = isInsane ? 155 : 75;
-  const shades = ["#0a0a0a", "#1f1f1f", "#383838", "#555555", "#707070"];
-
-  // 使用抖動網格 + 隨機偏移，避免重疊成一團又絕對不會排排站
-  return shuffled.map((ch) => {
-    const x = 6 + Math.random() * 82;
-    const y = 8 + Math.random() * 76;
-    const rot = Math.round((Math.random() * 2 - 1) * maxRot);
-    const size = (1.35 + Math.random() * 1.35).toFixed(2);
-    const shade = shades[Math.floor(Math.random() * shades.length)];
-    const weight = Math.random() > 0.5 ? 900 : 500;
-    return { char: ch, x, y, rot, size, shade, weight };
-  });
+function makePieces(raw, chaos) {
+  const maxRot = chaos === "insane" ? 160 : 80;
+  const shades = ["#0a0a0a", "#1e1e1e", "#3a3a3a", "#555555", "#707070"];
+  return shuffle(raw).map(ch => ({
+    char: ch,
+    x: 6 + Math.random() * 82,
+    y: 8 + Math.random() * 76,
+    rot: Math.round((Math.random() * 2 - 1) * maxRot),
+    size: (1.35 + Math.random() * 1.35).toFixed(2),
+    shade: shades[Math.floor(Math.random() * shades.length)],
+    w: Math.random() > 0.5 ? 900 : 500
+  }));
 }
 
-function generateDecoys(chaosMode) {
-  const count = chaosMode === "insane" ? 16 : 6;
-  const colors = ["#0a0a0a", "#666666", "#bcbcbc"];
-  const decoys = [];
-  for (let i = 0; i < count; i++) {
-    decoys.push({
-      x: Math.random() * 90,
-      y: Math.random() * 88,
-      w: 14 + Math.floor(Math.random() * 28),
-      h: 14 + Math.floor(Math.random() * 28),
-      bg: colors[Math.floor(Math.random() * colors.length)]
-    });
-  }
-  return decoys;
+function makeDecoys(chaos) {
+  const n = chaos === "insane" ? 16 : 6;
+  const cols = ["#0a0a0a", "#666666", "#bcbcbc"];
+  return Array.from({ length: n }, () => ({
+    x: Math.random() * 90,
+    y: Math.random() * 88,
+    w: 14 + Math.floor(Math.random() * 26),
+    h: 14 + Math.floor(Math.random() * 26),
+    bg: cols[Math.floor(Math.random() * cols.length)]
+  }));
 }
 
-function pickNextQuestion() {
-  if (customQuestions.length > 0) {
-    return customQuestions.shift();
+function nextQuestion() {
+  if (customQueue.length > 0) return customQueue.shift();
+  const c = state.settings.category;
+  let pool = BANK.filter(q => (c === "all" || q.category === c) && !state.used.includes(q.answer));
+  if (!pool.length) {
+    state.used = [];
+    pool = BANK.filter(q => c === "all" || q.category === c);
   }
-  const cat = gameState.settings.category;
-  let pool = QUESTION_BANK.filter(q =>
-    (cat === "all" || q.category === cat) && !gameState.usedAnswers.includes(q.answer)
-  );
-  if (pool.length === 0) {
-    gameState.usedAnswers = [];
-    pool = QUESTION_BANK.filter(q => cat === "all" || q.category === cat);
-  }
-  const chosen = pool[Math.floor(Math.random() * pool.length)];
-  gameState.usedAnswers.push(chosen.answer);
-  return chosen;
+  const q = pool[Math.floor(Math.random() * pool.length)];
+  state.used.push(q.answer);
+  return q;
 }
 
 function startGame() {
-  if (!isHost && !isCoHost) return showToast("只有房主可以開始遊戲！");
-  if (!isHost) {
-    showToast("請由房主按下開始遊戲");
-    return;
-  }
-
-  gameState.players.forEach(p => { p.score = 0; p.guessed = false; });
-  gameState.roundIndex = 0;
-  gameState.totalRounds = gameState.settings.rounds;
-  gameState.messages = [];
-  pushSystemMsg("🎬 遊戲開始！把散落的筆畫拼出正確答案吧！");
-  startNextRound();
+  if (!isHost) return toast("請等待房主按下開始遊戲");
+  state.players.forEach(p => { p.score = 0; p.guessed = false; });
+  state.roundIndex = 0;
+  state.totalRounds = state.settings.rounds;
+  state.messages = [];
+  addSys("🎬 遊戲開始！從散落的筆畫猜出正確答案吧！");
+  nextRound();
 }
 
-function startNextRound() {
+function nextRound() {
   if (!isHost) return;
-  clearInterval(roundTimerInterval);
-  clearTimeout(nextRoundTimeout);
+  clearInterval(timerId);
+  clearTimeout(nextId);
 
-  if (gameState.roundIndex >= gameState.totalRounds) {
-    gameState.phase = "podium";
-    broadcastState();
+  if (state.roundIndex >= state.totalRounds) {
+    state.phase = "podium";
+    broadcast();
     return;
   }
 
-  gameState.roundIndex += 1;
-  gameState.players.forEach(p => p.guessed = false);
+  state.roundIndex++;
+  state.players.forEach(p => p.guessed = false);
+  const q = nextQuestion();
+  secretAnswer = q.answer;
+  document.getElementById("customCountTxt").textContent = `目前自訂題數：${customQueue.length} 題`;
 
-  const q = pickNextQuestion();
-  currentSecretAnswer = q.answer;
-  document.getElementById("customQueueInfo").textContent = `目前自訂題數：${customQuestions.length} 題`;
-
-  gameState.phase = "playing";
-  gameState.currentRound = {
+  state.phase = "playing";
+  state.round = {
     category: q.category,
-    answerLen: q.answer.length,
-    firstCharHint: q.answer[0],
-    pieces: generateChaoticPieces(q.pieces, gameState.settings.chaos),
-    decoys: generateDecoys(gameState.settings.chaos),
+    len: q.answer.length,
+    first: q.answer[0],
+    pieces: makePieces(q.pieces, state.settings.chaos),
+    decoys: makeDecoys(state.settings.chaos),
     likes: 0,
     hintLevel: 0,
-    timeLeft: gameState.settings.duration,
-    maxTime: gameState.settings.duration,
-    revealAnswer: ""
+    timeLeft: state.settings.duration,
+    maxTime: state.settings.duration,
+    reveal: ""
   };
 
-  pushSystemMsg(`━━ 第 ${gameState.roundIndex} / ${gameState.totalRounds} 回合（${q.category}）開始！ ━━`);
-  broadcastState();
+  addSys(`━━ 第 ${state.roundIndex} / ${state.totalRounds} 回合（${q.category}）開始！ ━━`);
+  broadcast();
 
-  roundTimerInterval = setInterval(() => {
-    if (!gameState.currentRound || gameState.phase !== "playing") return;
-    gameState.currentRound.timeLeft -= 1;
+  timerId = setInterval(() => {
+    if (!state.round || state.phase !== "playing") return;
+    state.round.timeLeft--;
+    if (state.round.timeLeft === Math.floor(state.round.maxTime * 0.55) && state.round.hintLevel < 1) state.round.hintLevel = 1;
+    if (state.round.timeLeft === 12 && state.round.hintLevel < 2) state.round.hintLevel = 2;
 
-    // 時間過半自動給字數提示
-    if (gameState.currentRound.timeLeft === Math.floor(gameState.currentRound.maxTime * 0.55) && gameState.currentRound.hintLevel < 1) {
-      gameState.currentRound.hintLevel = 1;
-    }
-    // 剩 12 秒給首字提示
-    if (gameState.currentRound.timeLeft === 12 && gameState.currentRound.hintLevel < 2) {
-      gameState.currentRound.hintLevel = 2;
-    }
-
-    if (gameState.currentRound.timeLeft <= 0) {
-      revealCurrentRound();
-    } else {
-      broadcastState();
-    }
+    if (state.round.timeLeft <= 0) revealRound();
+    else broadcast();
   }, 1000);
 }
 
-function processGuess(playerId, rawText) {
+function handleGuess(pid, raw) {
   if (!isHost) return;
-  const text = (rawText || "").trim().slice(0, 40);
-  if (!text) return;
+  const txt = (raw || "").trim().slice(0, 40);
+  if (!txt) return;
+  const p = state.players.find(x => x.id === pid);
+  if (!p) return;
 
-  const player = gameState.players.find(p => p.id === playerId);
-  if (!player) return;
-
-  if (gameState.phase !== "playing" || player.guessed) {
-    gameState.messages.push({ type: "chat", sender: player.name, text });
-    if (gameState.messages.length > 60) gameState.messages.shift();
-    broadcastState();
+  if (state.phase !== "playing" || p.guessed) {
+    state.messages.push({ type: "chat", sender: p.name, text: txt });
+    if (state.messages.length > 60) state.messages.shift();
+    broadcast();
     return;
   }
 
-  // 檢查是否猜對
-  if (normalizeAnswer(text) === normalizeAnswer(currentSecretAnswer)) {
-    player.guessed = true;
-    const guessedSoFar = gameState.players.filter(p => p.guessed).length;
-    const basePts = guessedSoFar === 1 ? 100 : guessedSoFar === 2 ? 80 : guessedSoFar === 3 ? 60 : 40;
-    const speedBonus = Math.ceil((gameState.currentRound.timeLeft / gameState.currentRound.maxTime) * 40);
-    const gained = basePts + speedBonus;
-    player.score += gained;
+  if (norm(txt) === norm(secretAnswer)) {
+    p.guessed = true;
+    const cnt = state.players.filter(x => x.guessed).length;
+    const base = cnt === 1 ? 100 : cnt === 2 ? 80 : cnt === 3 ? 60 : 40;
+    const bonus = Math.ceil((state.round.timeLeft / state.round.maxTime) * 40);
+    p.score += base + bonus;
 
-    // 隱藏答案不劇透！
-    pushSystemMsg(`🎉 ${player.name} 猜對了！（第 ${guessedSoFar} 位・+${gained} 分）`, "correct");
-    broadcastState();
+    addSys(`🎉 ${p.name} 猜對了！（第 ${cnt} 位・+${base + bonus} 分）`, "ok");
+    broadcast();
 
-    // 若所有人都猜對，2 秒後揭曉
-    if (gameState.players.every(p => p.guessed)) {
-      clearInterval(roundTimerInterval);
-      nextRoundTimeout = setTimeout(() => revealCurrentRound(), 1800);
+    if (state.players.every(x => x.guessed)) {
+      clearInterval(timerId);
+      nextId = setTimeout(revealRound, 1800);
     }
   } else {
-    gameState.messages.push({ type: "chat", sender: player.name, text });
-    if (gameState.messages.length > 60) gameState.messages.shift();
-    broadcastState();
+    state.messages.push({ type: "chat", sender: p.name, text: txt });
+    if (state.messages.length > 60) state.messages.shift();
+    broadcast();
   }
 }
 
-function revealCurrentRound() {
+function revealRound() {
   if (!isHost) return;
-  clearInterval(roundTimerInterval);
-  gameState.phase = "reveal";
-  gameState.currentRound.revealAnswer = currentSecretAnswer;
-  pushSystemMsg(`✨ 本回合正解：【${currentSecretAnswer}】`);
-  broadcastState();
-
-  nextRoundTimeout = setTimeout(() => {
-    startNextRound();
-  }, 4200);
+  clearInterval(timerId);
+  state.phase = "reveal";
+  state.round.reveal = secretAnswer;
+  addSys(`✨ 本回合正解：【${secretAnswer}】`);
+  broadcast();
+  nextId = setTimeout(nextRound, 4000);
 }
 
 function backToLobby() {
-  if (!isHost) return showToast("請等待房主返回大廳");
-  gameState.phase = "lobby";
-  gameState.currentRound = null;
-  broadcastState();
+  if (!isHost) return toast("請等待房主返回大廳");
+  state.phase = "lobby";
+  state.round = null;
+  broadcast();
 }
 
 /* =========================================================
-   7. 玩家互動操作
+   7. 玩家操作
 ========================================================= */
 function submitGuess(e) {
   e.preventDefault();
-  const input = document.getElementById("guessInput");
-  const text = input.value.trim();
-  if (!text) return;
-  input.value = "";
-
-  if (isHost) {
-    processGuess(myId, text);
-  } else if (hostConn && hostConn.open) {
-    hostConn.send({ type: "GUESS", text });
-  }
+  const inp = document.getElementById("guessInput");
+  const txt = inp.value.trim();
+  if (!txt) return;
+  inp.value = "";
+  if (isHost) handleGuess(myId, txt);
+  else sendToHost({ type: "GUESS", text: txt });
 }
 
 function sendLike() {
-  const heart = document.getElementById("heartIcon");
-  heart.setAttribute("fill", "currentColor");
-  setTimeout(() => heart.setAttribute("fill", "none"), 280);
-
-  if (isHost) {
-    if (gameState.currentRound) {
-      gameState.currentRound.likes += 1;
-      broadcastState();
-    }
-  } else if (hostConn && hostConn.open) {
-    hostConn.send({ type: "LIKE" });
-  }
+  const h = document.getElementById("heartSvg");
+  h.setAttribute("fill", "currentColor");
+  setTimeout(() => h.setAttribute("fill", "none"), 260);
+  if (isHost && state.round) { state.round.likes++; broadcast(); }
+  else sendToHost({ type: "LIKE" });
 }
 
 /* =========================================================
    8. 畫面渲染
 ========================================================= */
-function renderAll() {
+let lastKey = "";
+
+function render() {
   if (!roomCode) return;
+  document.getElementById("sRounds").value = state.settings.rounds;
+  document.getElementById("sTime").value = state.settings.duration;
+  document.getElementById("sCat").value = state.settings.category;
+  document.getElementById("sChaos").value = state.settings.chaos;
+  if (isHost || isCoHost) document.getElementById("sPin").value = state.settings.pin;
+  refreshHostAccess();
 
-  // 同步房主面板數值顯示
-  document.getElementById("setRounds").value = gameState.settings.rounds;
-  document.getElementById("setDuration").value = gameState.settings.duration;
-  document.getElementById("setCategory").value = gameState.settings.category;
-  document.getElementById("setChaos").value = gameState.settings.chaos;
-  if (isHost || isCoHost) {
-    document.getElementById("setHostPin").value = gameState.settings.hostPin;
-  }
-  updateHostPanelAccess();
-
-  if (gameState.phase === "lobby") {
-    switchView("viewLobby");
-    renderLobby();
-  } else if (gameState.phase === "playing" || gameState.phase === "reveal") {
-    switchView("viewGame");
-    renderGame();
-  } else if (gameState.phase === "podium") {
-    switchView("viewPodium");
-    renderPodium();
-  }
+  if (state.phase === "lobby") { showView("vLobby"); renderLobby(); }
+  else if (state.phase === "playing" || state.phase === "reveal") { showView("vGame"); renderGame(); }
+  else if (state.phase === "podium") { showView("vPodium"); renderPodium(); }
 }
 
-function renderStories(containerId) {
-  const box = document.getElementById(containerId);
-  const sorted = [...gameState.players].sort((a, b) => b.score - a.score);
-  box.innerHTML = sorted.map(p => {
-    const initial = p.name.slice(0, 1).toUpperCase();
-    const ringCls = `story-ring ${p.isHost ? "host" : ""} ${p.guessed ? "guessed" : ""}`;
-    const badge = p.isHost ? "👑" : p.isCoHost ? "🔑" : p.guessed ? "✓" : "";
+function renderStories(elId) {
+  const sorted = [...state.players].sort((a, b) => b.score - a.score);
+  document.getElementById(elId).innerHTML = sorted.map(p => {
+    const pin = p.isHost ? "👑" : p.isCoHost ? "🔑" : p.guessed ? "✓" : "";
     return `
-      <div class="story-item">
-        <div class="${ringCls}">
-          ${initial}
-          ${badge ? `<span class="story-crown">${badge}</span>` : ""}
+      <div class="story">
+        <div class="story-ring ${p.isHost ? "host" : ""} ${p.guessed ? "ok" : ""}">
+          ${esc(p.name.slice(0, 1).toUpperCase())}
+          ${pin ? `<span class="story-pin">${pin}</span>` : ""}
         </div>
-        <div class="story-name">${escapeHtml(p.name)}</div>
-        <div class="story-score">${p.score} 分</div>
+        <div class="story-name">${esc(p.name)}</div>
+        <div class="story-pts">${p.score} 分</div>
       </div>
     `;
   }).join("");
 }
 
 function renderLobby() {
-  document.getElementById("lobbyRoomCode").textContent = gameState.roomCode;
+  document.getElementById("lobbyCode").textContent = state.roomCode;
   renderStories("lobbyStories");
-  const s = gameState.settings;
-  const chaosLabel = s.chaos === "insane" ? "地獄馬賽克" : "極致拆解";
-  const catLabel = s.category === "all" ? "全部混合" : s.category;
-  document.getElementById("lobbySettingsSummary").textContent =
-    `${s.rounds} 回合・每題 ${s.duration} 秒・分類：${catLabel}・難度：${chaosLabel}・目前 ${gameState.players.length} 人在線`;
-
-  const startBtn = document.getElementById("startGameBtn");
-  startBtn.disabled = !isHost;
-  startBtn.textContent = isHost ? "▶ 開始遊戲" : "等待房主開始遊戲...";
+  const s = state.settings;
+  document.getElementById("lobbySummary").textContent =
+    `${s.rounds} 回合・每題 ${s.duration} 秒・分類：${s.category === "all" ? "全部混合" : s.category}・目前 ${state.players.length} 人在線`;
+  const btn = document.getElementById("btnStart");
+  btn.disabled = !isHost;
+  btn.textContent = isHost ? "▶ 開始遊戲" : "等待房主開始遊戲...";
 }
-
-let lastRenderedPiecesKey = "";
 
 function renderGame() {
   renderStories("gameStories");
-  const r = gameState.currentRound;
+  const r = state.round;
   if (!r) return;
 
-  document.getElementById("roundTitle").textContent = `第 ${gameState.roundIndex} / ${gameState.totalRounds} 回合`;
-  document.getElementById("categoryBadge").textContent = r.category;
-  document.getElementById("timerNum").textContent = r.timeLeft;
-  document.getElementById("timerBar").style.width = `${Math.max(0, (r.timeLeft / r.maxTime) * 100)}%`;
-  document.getElementById("likeCount").textContent = r.likes;
+  document.getElementById("roundLabel").textContent = `第 ${state.roundIndex} / ${state.totalRounds} 回合`;
+  document.getElementById("catBadge").textContent = r.category;
+  document.getElementById("timerTxt").textContent = r.timeLeft;
+  document.getElementById("timerFill").style.width = `${Math.max(0, (r.timeLeft / r.maxTime) * 100)}%`;
+  document.getElementById("likeNum").textContent = r.likes;
 
-  const guessedCount = gameState.players.filter(p => p.guessed).length;
-  document.getElementById("guessedCountTag").textContent = `${guessedCount} / ${gameState.players.length} 人猜對`;
+  const ok = state.players.filter(p => p.guessed).length;
+  document.getElementById("okCount").textContent = `${ok} / ${state.players.length} 人猜對`;
 
-  // 提示文字
   let hint = `分類：${r.category}（共 ${r.pieces.length} 個拆解零件）`;
-  if (r.hintLevel === 1) hint = `💡 提示：答案共有 ${r.answerLen} 個字！`;
-  if (r.hintLevel >= 2) hint = `💡 強力提示：共 ${r.answerLen} 個字，第一個字是「${r.firstCharHint}」`;
-  document.getElementById("hintText").textContent = hint;
+  if (r.hintLevel === 1) hint = `💡 提示：答案共有 ${r.len} 個字！`;
+  if (r.hintLevel >= 2) hint = `💡 強力提示：共 ${r.len} 個字，首字是「${r.first}」`;
+  document.getElementById("hintLabel").textContent = hint;
 
-  // 僅在零件變動時重繪畫布，避免每秒閃爍
-  const piecesKey = JSON.stringify(r.pieces);
-  if (piecesKey !== lastRenderedPiecesKey) {
-    lastRenderedPiecesKey = piecesKey;
-    const canvas = document.getElementById("puzzleCanvas");
-    const overlay = document.getElementById("puzzleOverlay");
-    canvas.innerHTML = "";
-    canvas.appendChild(overlay);
+  const key = JSON.stringify(r.pieces);
+  if (key !== lastKey) {
+    lastKey = key;
+    const cv = document.getElementById("canvas");
+    const ov = document.getElementById("overlay");
+    cv.innerHTML = "";
+    cv.appendChild(ov);
 
-    // 干擾馬賽克方塊
     (r.decoys || []).forEach(d => {
       const div = document.createElement("div");
-      div.className = "decoy-block";
-      div.style.left = d.x + "%";
-      div.style.top = d.y + "%";
-      div.style.width = d.w + "px";
-      div.style.height = d.h + "px";
-      div.style.background = d.bg;
-      canvas.appendChild(div);
+      div.className = "decoy";
+      div.style.cssText = `left:${d.x}%;top:${d.y}%;width:${d.w}px;height:${d.h}px;background:${d.bg};`;
+      cv.appendChild(div);
     });
 
-    // 散落的文字拆解零件
     r.pieces.forEach(p => {
-      const span = document.createElement("span");
-      span.className = "puzzle-piece";
-      span.textContent = p.char;
-      span.style.left = p.x + "%";
-      span.style.top = p.y + "%";
-      span.style.fontSize = p.size + "rem";
-      span.style.color = p.shade;
-      span.style.fontWeight = p.weight;
-      span.style.transform = `rotate(${p.rot}deg)`;
-      canvas.appendChild(span);
+      const sp = document.createElement("span");
+      sp.className = "piece";
+      sp.textContent = p.char;
+      sp.style.cssText = `left:${p.x}%;top:${p.y}%;font-size:${p.size}rem;color:${p.shade};font-weight:${p.w};transform:rotate(${p.rot}deg);`;
+      cv.appendChild(sp);
     });
   }
 
-  // 揭曉遮罩
-  const overlay = document.getElementById("puzzleOverlay");
-  if (gameState.phase === "reveal") {
-    overlay.classList.add("show");
-    document.getElementById("revealAnswerText").textContent = r.revealAnswer;
-    document.getElementById("revealSubText").textContent =
-      gameState.roundIndex < gameState.totalRounds ? "即將進入下一回合..." : "即將揭曉最終頒獎台 🏆";
-  } else {
-    overlay.classList.remove("show");
-  }
+  const ov = document.getElementById("overlay");
+  if (state.phase === "reveal") {
+    ov.classList.add("show");
+    document.getElementById("revealAns").textContent = r.reveal;
+    document.getElementById("revealSub").textContent =
+      state.roundIndex < state.totalRounds ? "即將進入下一回合..." : "即將開啟前三名頒獎台 🏆";
+  } else ov.classList.remove("show");
 
-  // 留言區
-  const chatBox = document.getElementById("chatBox");
-  chatBox.innerHTML = gameState.messages.map(m => {
-    if (m.type === "sys") return `<div class="chat-msg sys">${escapeHtml(m.text)}</div>`;
-    if (m.type === "correct") return `<div class="chat-msg correct">${escapeHtml(m.text)}</div>`;
-    return `<div class="chat-msg"><b>${escapeHtml(m.sender)}：</b>${escapeHtml(m.text)}</div>`;
+  const log = document.getElementById("chatLog");
+  log.innerHTML = state.messages.map(m => {
+    if (m.type === "sys") return `<div class="msg sys">${esc(m.text)}</div>`;
+    if (m.type === "ok") return `<div class="msg ok">${esc(m.text)}</div>`;
+    return `<div class="msg"><b>${esc(m.sender)}：</b>${esc(m.text)}</div>`;
   }).join("");
-  chatBox.scrollTop = chatBox.scrollHeight;
+  log.scrollTop = log.scrollHeight;
 }
 
 function renderPodium() {
-  const sorted = [...gameState.players].sort((a, b) => b.score - a.score);
-  const top3 = [sorted[1] || null, sorted[0] || null, sorted[2] || null]; // 2名(左), 1名(中), 3名(右)
+  const sorted = [...state.players].sort((a, b) => b.score - a.score);
+  const top = [sorted[1] || null, sorted[0] || null, sorted[2] || null];
   const ranks = [2, 1, 3];
   const medals = ["🥈", "👑", "🥉"];
 
-  const wrap = document.getElementById("podiumWrap");
-  wrap.innerHTML = top3.map((p, idx) => {
-    const r = ranks[idx];
-    if (!p) {
-      return `
-        <div class="podium-col rank-${r}" style="opacity:0.35;">
-          <div class="podium-avatar">-</div>
-          <div class="podium-name">從缺</div>
-          <div class="podium-pts">0 分</div>
-          <div class="podium-block">${r}</div>
-        </div>
-      `;
-    }
+  document.getElementById("podiumRow").innerHTML = top.map((p, i) => {
+    const r = ranks[i];
+    if (!p) return `<div class="p-col r${r}" style="opacity:0.3;"><div class="p-ava">-</div><div class="p-name">從缺</div><div class="p-pts">0 分</div><div class="p-step">${r}</div></div>`;
     return `
-      <div class="podium-col rank-${r}">
-        <div style="font-size:1.3rem; margin-bottom:2px;">${medals[idx]}</div>
-        <div class="podium-avatar">${escapeHtml(p.name.slice(0, 1).toUpperCase())}</div>
-        <div class="podium-name">${escapeHtml(p.name)}</div>
-        <div class="podium-pts">${p.score} 分</div>
-        <div class="podium-block">${r}</div>
+      <div class="p-col r${r}">
+        <div style="font-size:1.3rem;margin-bottom:2px;">${medals[i]}</div>
+        <div class="p-ava">${esc(p.name.slice(0, 1).toUpperCase())}</div>
+        <div class="p-name">${esc(p.name)}</div>
+        <div class="p-pts">${p.score} 分</div>
+        <div class="p-step">${r}</div>
       </div>
     `;
   }).join("");
 
-  // 完整排行榜
-  document.getElementById("fullRankingList").innerHTML = sorted.map((p, i) => `
-    <div style="display:flex; justify-content:space-between; padding:8px 12px; border:2px solid var(--black); background:${i === 0 ? "var(--black)" : "var(--white)"}; color:${i === 0 ? "var(--white)" : "var(--black)"}; font-weight:800;">
-      <span>#${i + 1} ${escapeHtml(p.name)} ${p.isHost ? "👑" : ""}</span>
+  document.getElementById("rankList").innerHTML = sorted.map((p, i) => `
+    <div style="display:flex;justify-content:space-between;padding:8px 12px;border:2px solid var(--black);background:${i===0?"var(--black)":"var(--white)"};color:${i===0?"var(--white)":"var(--black)"};font-weight:800;">
+      <span>#${i+1} ${esc(p.name)} ${p.isHost ? "👑" : ""}</span>
       <span>${p.score} 分</span>
     </div>
   `).join("");
 
-  document.getElementById("playAgainBtn").style.display = isHost ? "inline-flex" : "none";
-  spawnMosaicConfetti();
-}
+  document.getElementById("btnAgain").style.display = isHost ? "inline-flex" : "none";
 
-function spawnMosaicConfetti() {
-  const stage = document.getElementById("podiumStage");
-  stage.querySelectorAll(".confetti-piece").forEach(el => el.remove());
-  const shapes = ["■", "□", "✦", "▪", "▫", "★"];
-  const colors = ["#0a0a0a", "#444444", "#888888", "#bbbbbb"];
-
+  const st = document.getElementById("podiumStage");
+  st.querySelectorAll(".confetti").forEach(e => e.remove());
+  const syms = ["■","□","✦","▪","★"];
+  const cols = ["#0a0a0a","#444","#888","#bbb"];
   for (let i = 0; i < 28; i++) {
     const el = document.createElement("span");
-    el.className = "confetti-piece";
-    el.textContent = shapes[Math.floor(Math.random() * shapes.length)];
-    el.style.left = Math.random() * 98 + "%";
-    el.style.color = colors[Math.floor(Math.random() * colors.length)];
-    el.style.fontSize = (10 + Math.random() * 14) + "px";
-    el.style.animationDuration = (2.6 + Math.random() * 2.8) + "s";
-    el.style.animationDelay = (Math.random() * 2) + "s";
-    stage.appendChild(el);
+    el.className = "confetti";
+    el.textContent = syms[Math.floor(Math.random() * syms.length)];
+    el.style.cssText = `left:${Math.random()*98}%;color:${cols[Math.floor(Math.random()*cols.length)]};font-size:${10+Math.random()*14}px;animation-duration:${2.5+Math.random()*2.8}s;animation-delay:${Math.random()*2}s;`;
+    st.appendChild(el);
   }
 }
 
-function copyResultCard() {
-  const sorted = [...gameState.players].sort((a, b) => b.score - a.score);
-  const lines = [
-    `⬛⬜ 拆猜ㄘㄞ・馬賽克派對戰績 ⬜⬛`,
-    `房號 #${gameState.roomCode}`,
+function copyResult() {
+  const sorted = [...state.players].sort((a, b) => b.score - a.score);
+  const txt = [
+    `⬛⬜ 拆猜ㄘㄞ・派對戰績 ⬜⬛`,
+    `房號 #${state.roomCode}`,
     ...sorted.slice(0, 3).map((p, i) => `${["🥇","🥈","🥉"][i]} 第${i+1}名：${p.name}（${p.score} 分）`),
-    `#拆猜ㄘㄞ #文字猜解派對`
-  ];
-  navigator.clipboard?.writeText(lines.join("\n")).then(() => {
-    showToast("已複製 INS 戰績文字，快貼給朋友炫耀！");
-  });
-}
-
-function escapeHtml(str) {
-  return String(str).replace(/[&<>"']/g, s => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-  }[s]));
+    `#拆猜ㄘㄞ`
+  ].join("\n");
+  navigator.clipboard?.writeText(txt).then(() => toast("已複製 INS 戰績文字！"));
 }
 </script>
 </body>
